@@ -1,0 +1,572 @@
+CLASS zcl_cs08_import_test_2 DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC.
+
+  PUBLIC SECTION.
+    INTERFACES if_oo_adt_classrun.
+
+    CONSTANTS company_max_length TYPE i VALUE 120.
+
+    TYPES tt_source TYPE STANDARD TABLE OF ztl_00_casestudy
+                    WITH EMPTY KEY.
+
+    TYPES:
+      BEGIN OF ty_parsed,
+        source_row TYPE i,
+        raw_line   TYPE string,
+        last_name  TYPE string,
+        first_name TYPE string,
+        company    TYPE string,
+        street     TYPE string,
+        postcode   TYPE string,
+        city       TYPE string,
+        medium     TYPE string,
+        value1     TYPE string,
+        value2     TYPE string,
+        error_text TYPE string,
+        warning_text TYPE string,
+      END OF ty_parsed,
+      tt_parsed TYPE STANDARD TABLE OF ty_parsed WITH EMPTY KEY.
+
+    TYPES:
+      BEGIN OF ty_customer,
+        group_no   TYPE i,
+        last_name  TYPE string,
+        first_name TYPE string,
+        company    TYPE string,
+        street     TYPE string,
+        city       TYPE string,
+        postcode   TYPE string,
+        phone      TYPE string,
+        fax        TYPE string,
+        email      TYPE string,
+        memo       TYPE string,
+      END OF ty_customer,
+      tt_customers TYPE SORTED TABLE OF ty_customer
+        WITH UNIQUE KEY last_name first_name company street city postcode,
+      BEGIN OF ty_contact,
+        group_no      TYPE i,
+        contact_type  TYPE string,
+        contact_value TYPE string,
+      END OF ty_contact,
+      tt_contacts TYPE SORTED TABLE OF ty_contact
+        WITH UNIQUE KEY group_no contact_type contact_value,
+      BEGIN OF ty_issue,
+        source_row TYPE i,
+        company    TYPE string,
+        field_name TYPE string,
+        severity   TYPE c LENGTH 1,
+        error_text TYPE string,
+        raw_line   TYPE string,
+      END OF ty_issue,
+      tt_issues TYPE STANDARD TABLE OF ty_issue WITH EMPTY KEY,
+      BEGIN OF ty_result,
+        customers          TYPE tt_customers,
+        contacts           TYPE tt_contacts,
+        issues             TYPE tt_issues,
+        duplicate_contacts TYPE i,
+      END OF ty_result.
+
+    TYPES tt_log TYPE STANDARD TABLE OF zcs08_importlog WITH EMPTY KEY.
+
+    METHODS read_source
+      RETURNING VALUE(rt_source) TYPE tt_source.
+
+    METHODS parse_source
+      IMPORTING it_source        TYPE tt_source
+      RETURNING VALUE(rt_parsed) TYPE tt_parsed.
+
+    METHODS parse_line
+      IMPORTING iv_line          TYPE string
+      RETURNING VALUE(rs_parsed) TYPE ty_parsed.
+
+    METHODS process_rows
+      IMPORTING it_rows          TYPE tt_parsed
+      RETURNING VALUE(rs_result) TYPE ty_result.
+
+    METHODS is_valid_email
+      IMPORTING iv_email         TYPE string
+      RETURNING VALUE(rv_valid) TYPE abap_bool.
+
+    METHODS build_log_rows
+      IMPORTING it_issues        TYPE tt_issues
+                iv_run_uuid      TYPE zcs08_importlog-run_uuid
+      RETURNING VALUE(rt_log) TYPE tt_log.
+
+    " Inserts only. The caller owns COMMIT WORK / ROLLBACK WORK.
+    METHODS persist_issues
+      IMPORTING it_issues        TYPE tt_issues
+      RETURNING VALUE(rv_run_uuid) TYPE zcs08_importlog-run_uuid
+      RAISING zcx_cs08_import.
+
+  PRIVATE SECTION.
+    METHODS add_issue
+      IMPORTING is_row     TYPE ty_parsed
+                iv_field   TYPE string
+                iv_message TYPE string
+                iv_severity TYPE c DEFAULT 'E'
+      CHANGING ct_issues   TYPE tt_issues.
+
+    METHODS process_contact
+      IMPORTING is_row       TYPE ty_parsed
+      CHANGING cs_customer   TYPE ty_customer
+               ct_contacts   TYPE tt_contacts
+               ct_seen       TYPE tt_contacts
+               ct_issues     TYPE tt_issues
+               cv_duplicates TYPE i.
+
+ENDCLASS.
+
+
+CLASS zcl_cs08_import_test_2 IMPLEMENTATION.
+
+  METHOD if_oo_adt_classrun~main.
+    DATA(lt_source) = read_source( ).
+    DATA(lt_parsed) = parse_source( lt_source ).
+    DATA(ls_result) = process_rows( lt_parsed ).
+
+    out->write( |Quellzeilen: { lines( lt_source ) }| ).
+    out->write( |Kunden: { lines( ls_result-customers ) }| ).
+    out->write( |Zusaetzliche Kontakte: { lines( ls_result-contacts ) }| ).
+    out->write( |Identische Kontaktwiederholungen: { ls_result-duplicate_contacts }| ).
+    out->write( |Hinweise / Fehler: { lines( ls_result-issues ) }| ).
+    out->write( 'GROUP_NO ist nur eine interne Zuordnung, keine Kundennummer.' ).
+
+    DATA(lt_customers) = VALUE tt_customers(
+      FOR ls_customer IN ls_result-customers FROM 1 TO 20 ( ls_customer ) ).
+    DATA(lt_contacts) = VALUE tt_contacts(
+      FOR ls_contact IN ls_result-contacts FROM 1 TO 20 ( ls_contact ) ).
+    DATA(lt_issues) = VALUE tt_issues(
+      FOR ls_issue IN ls_result-issues FROM 1 TO 20 ( ls_issue ) ).
+
+    out->write( data = lt_customers name = 'Kunden - erste 20' ).
+    out->write( data = lt_contacts name = 'Zusatzkontakte - erste 20' ).
+    out->write( data = lt_issues name = 'Hinweise / Fehler - erste 20' ).
+
+    IF ls_result-issues IS INITIAL.
+      out->write( 'Keine Meldungen fuer das dauerhafte Protokoll vorhanden.' ).
+      RETURN.
+    ENDIF.
+
+    " Standalone console entry point: commit only the log entries.
+    " Customer and contact database tables are not written here.
+    TRY.
+        DATA(lv_run_uuid) = persist_issues( ls_result-issues ).
+        COMMIT WORK.
+
+        SELECT FROM zcs08_importlog
+          FIELDS COUNT( * )
+          WHERE run_uuid = @lv_run_uuid
+          INTO @DATA(lv_saved).
+
+        out->write( |Dauerhaft gespeicherte Protokolleintraege: { lv_saved }| ).
+        out->write( data = lv_run_uuid name = 'RUN_UUID' ).
+      CATCH zcx_cs08_import INTO DATA(lx_log).
+        ROLLBACK WORK.
+        out->write( |Protokollspeicherung fehlgeschlagen: { lx_log->error_text }| ).
+      CATCH cx_sy_open_sql_db INTO DATA(lx_read).
+        out->write( |Protokollpruefung fehlgeschlagen: { lx_read->get_text( ) }| ).
+    ENDTRY.
+  ENDMETHOD.
+
+
+  METHOD read_source.
+    " Read the source in a stable order. No source or target data is changed.
+    SELECT FROM ztl_00_casestudy
+      FIELDS *
+      ORDER BY PRIMARY KEY
+      INTO TABLE @rt_source.
+  ENDMETHOD.
+
+
+  METHOD parse_source.
+    LOOP AT it_source INTO DATA(ls_source).
+      DATA(lv_source_row) = sy-tabix.
+      DATA(lv_raw) = CONV string( ls_source-import ).
+      DATA(ls_parsed) = parse_line( lv_raw ).
+
+      " Recover only the known defect: one extra final quote after
+      " a numeric phone/fax field. Retry strict parsing first.
+      IF ls_parsed-error_text IS NOT INITIAL AND strlen( lv_raw ) >= 2.
+        DATA(lv_tail) = substring( val = lv_raw off = strlen( lv_raw ) - 2 ).
+        IF lv_tail = '""'.
+          DATA(ls_candidate) = parse_line(
+            substring( val = lv_raw len = strlen( lv_raw ) - 1 ) ).
+          DATA(lv_medium) = to_upper( condense( ls_candidate-medium ) ).
+
+          IF ls_candidate-error_text IS INITIAL
+             AND ls_candidate-value2 IS NOT INITIAL
+             AND ( lv_medium IS INITIAL OR lv_medium = 'PHONE'
+                   OR lv_medium = 'TELEFON' OR lv_medium = 'FAX'
+                   OR lv_medium = 'TELEFAX' ).
+            FIND FIRST OCCURRENCE OF PCRE '^[0-9][0-9 /().+-]*$'
+              IN ls_candidate-value2 MATCH LENGTH DATA(lv_phone_length).
+            IF sy-subrc = 0 AND lv_phone_length = strlen( ls_candidate-value2 ).
+              ls_parsed = ls_candidate.
+              ls_parsed-raw_line = lv_raw.
+              ls_parsed-warning_text =
+                'Ein ueberzaehliges Schluss-Anfuehrungszeichen fuer den Import entfernt; Originalzeile erhalten'.
+            ENDIF.
+          ENDIF.
+        ENDIF.
+      ENDIF.
+
+      ls_parsed-source_row = lv_source_row.
+      APPEND ls_parsed TO rt_parsed.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD parse_line.
+    rs_parsed-raw_line = iv_line.
+    DATA lt_fields TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+    DATA(lv_rest) = iv_line.
+
+    DO.
+      " Read a complete quoted or unquoted field and its delimiter.
+      " Quotes inside a quoted field are escaped as two quotes.
+      FIND FIRST OCCURRENCE OF PCRE
+        '^("(?:[^"]|"")*"|[^";]*)(;|$)'
+        IN lv_rest
+        MATCH LENGTH DATA(lv_length)
+        SUBMATCHES DATA(lv_token) DATA(lv_separator).
+
+      IF sy-subrc <> 0.
+        rs_parsed-error_text =
+          'Ungueltiges CSV: Anfuehrungszeichen oder Trennzeichen pruefen'.
+        RETURN.
+      ENDIF.
+
+      IF lv_token CP '"*'.
+        lv_token = substring(
+          val = lv_token
+          off = 1
+          len = strlen( lv_token ) - 2 ).
+        REPLACE ALL OCCURRENCES OF '""' IN lv_token WITH '"'.
+      ENDIF.
+
+      APPEND lv_token TO lt_fields.
+
+      IF lv_separator IS INITIAL.
+        IF lv_length <> strlen( lv_rest ).
+          rs_parsed-error_text = 'Ungueltiges CSV-Zeilenende'.
+          RETURN.
+        ENDIF.
+        EXIT.
+      ENDIF.
+
+      " An empty remainder is deliberately parsed once more:
+      " a trailing semicolon represents a final empty field.
+      lv_rest = substring( val = lv_rest off = lv_length ).
+    ENDDO.
+
+    IF lines( lt_fields ) <> 7.
+      rs_parsed-error_text =
+        |Erwartet: 7 CSV-Spalten; gefunden: { lines( lt_fields ) }|.
+      RETURN.
+    ENDIF.
+
+    rs_parsed-company  = lt_fields[ 1 ].
+    rs_parsed-street   = lt_fields[ 2 ].
+    rs_parsed-postcode = lt_fields[ 3 ].
+    rs_parsed-city     = lt_fields[ 4 ].
+    rs_parsed-medium   = lt_fields[ 5 ].
+    rs_parsed-value1   = lt_fields[ 6 ].
+    rs_parsed-value2   = lt_fields[ 7 ].
+  ENDMETHOD.
+
+
+  METHOD process_rows.
+    DATA lt_seen TYPE tt_contacts.
+
+    LOOP AT it_rows INTO DATA(ls_row).
+      IF ls_row-source_row = 0.
+        ls_row-source_row = sy-tabix.
+      ENDIF.
+
+      IF ls_row-error_text IS NOT INITIAL.
+        add_issue( EXPORTING is_row = ls_row iv_field = 'CSV'
+                            iv_message = ls_row-error_text
+                   CHANGING ct_issues = rs_result-issues ).
+        CONTINUE.
+      ENDIF.
+
+      IF ls_row-warning_text IS NOT INITIAL.
+        add_issue( EXPORTING is_row = ls_row iv_field = 'CSV'
+                            iv_message = ls_row-warning_text iv_severity = 'W'
+                   CHANGING ct_issues = rs_result-issues ).
+      ENDIF.
+
+      DATA(lv_field) = VALUE string( ).
+      DATA(lv_error) = VALUE string( ).
+
+      IF ls_row-company IS INITIAL AND ls_row-last_name IS INITIAL
+         AND ls_row-first_name IS INITIAL AND ls_row-street IS INITIAL
+         AND ls_row-city IS INITIAL AND ls_row-postcode IS INITIAL.
+        lv_field = 'ADRESSE'.
+        lv_error = 'Keine Adressdaten vorhanden'.
+      ELSEIF strlen( ls_row-company ) > company_max_length.
+        lv_field = 'COMPANY'.
+        lv_error = |Firma ist laenger als { company_max_length } Zeichen|.
+      ELSEIF strlen( ls_row-last_name ) > 25.
+        lv_field = 'LAST_NAME'.
+        lv_error = 'Nachname ist laenger als 25 Zeichen'.
+      ELSEIF strlen( ls_row-first_name ) > 20.
+        lv_field = 'FIRST_NAME'.
+        lv_error = 'Vorname ist laenger als 20 Zeichen'.
+      ELSEIF strlen( ls_row-street ) > 50.
+        lv_field = 'STREET'.
+        lv_error = 'Strasse ist laenger als 50 Zeichen'.
+      ELSEIF strlen( ls_row-city ) > 30.
+        lv_field = 'CITY'.
+        lv_error = 'Ort ist laenger als 30 Zeichen'.
+      ELSEIF strlen( ls_row-postcode ) > 8.
+        lv_field = 'POSTCODE'.
+        lv_error = 'Postleitzahl ist laenger als 8 Zeichen'.
+      ENDIF.
+
+      IF lv_error IS NOT INITIAL.
+        add_issue( EXPORTING is_row = ls_row iv_field = lv_field
+                            iv_message = lv_error
+                   CHANGING ct_issues = rs_result-issues ).
+        CONTINUE.
+      ENDIF.
+
+      " Compare all six address fields exactly; do not guess person names.
+      READ TABLE rs_result-customers ASSIGNING FIELD-SYMBOL(<customer>)
+        WITH TABLE KEY last_name  = ls_row-last_name
+                       first_name = ls_row-first_name
+                       company    = ls_row-company
+                       street     = ls_row-street
+                       city       = ls_row-city
+                       postcode   = ls_row-postcode.
+
+      IF sy-subrc <> 0.
+        DATA(ls_new) = CORRESPONDING ty_customer( ls_row ).
+        ls_new-group_no = lines( rs_result-customers ) + 1.
+        INSERT ls_new INTO TABLE rs_result-customers ASSIGNING <customer>.
+      ENDIF.
+
+      " A sorted-table row has protected key components. Do not pass
+      " the entire row to a CHANGING reference parameter.
+      DATA(ls_work) = <customer>.
+
+      process_contact(
+        EXPORTING is_row = ls_row
+        CHANGING cs_customer = ls_work
+                 ct_contacts = rs_result-contacts
+                 ct_seen = lt_seen
+                 ct_issues = rs_result-issues
+                 cv_duplicates = rs_result-duplicate_contacts ).
+
+      " Write back only non-key components, preserving the address key.
+      <customer>-phone = ls_work-phone.
+      <customer>-fax   = ls_work-fax.
+      <customer>-email = ls_work-email.
+      <customer>-memo  = ls_work-memo.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD process_contact.
+    DATA lv_type TYPE string.
+    DATA lv_value TYPE string.
+    DATA(lv_medium) = to_upper( condense( is_row-medium ) ).
+    DATA(lv_value1) = condense( is_row-value1 ).
+    DATA(lv_value2) = condense( is_row-value2 ).
+
+    CASE lv_medium.
+      WHEN `` OR 'PHONE' OR 'TELEFON'.
+        lv_type = 'PHONE'.
+      WHEN 'FAX' OR 'TELEFAX'.
+        lv_type = 'FAX'.
+      WHEN 'EMAIL' OR 'E-MAIL'.
+        lv_type = 'EMAIL'.
+      WHEN OTHERS.
+        add_issue( EXPORTING is_row = is_row iv_field = 'MEDIUM'
+                     iv_message = |Unbekannte Kontaktart: { is_row-medium }|
+                   CHANGING ct_issues = ct_issues ).
+        RETURN.
+    ENDCASE.
+
+    IF lv_type = 'EMAIL'.
+      lv_value = lv_value1.
+      IF lv_value2 IS NOT INITIAL.
+        add_issue( EXPORTING is_row = is_row iv_field = 'VALUE2'
+                     iv_message = 'E-Mail-Zeile enthaelt unerwarteten zweiten Wert; siehe Originalzeile'
+                   CHANGING ct_issues = ct_issues ).
+      ENDIF.
+    ELSEIF lv_value1 IS NOT INITIAL AND lv_value2 IS NOT INITIAL.
+      lv_value = |{ lv_value1 }/{ lv_value2 }|.
+    ELSEIF lv_value1 IS NOT INITIAL.
+      lv_value = lv_value1.
+    ELSE.
+      lv_value = lv_value2.
+    ENDIF.
+
+    IF lv_value IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    DATA(ls_contact) = VALUE ty_contact(
+      group_no = cs_customer-group_no
+      contact_type = lv_type contact_value = lv_value ).
+
+    IF lv_type = 'EMAIL' AND is_valid_email( lv_value ) = abap_false.
+      add_issue( EXPORTING is_row = is_row iv_field = 'EMAIL'
+                   iv_message = |Ungueltige E-Mail-Adresse: { lv_value }|
+                 CHANGING ct_issues = ct_issues ).
+
+      " Keep each invalid address only once in the customer's memo.
+      INSERT ls_contact INTO TABLE ct_seen.
+      IF sy-subrc = 0.
+        DATA(lv_note) = |Ungueltige E-Mail: { lv_value }|.
+        DATA(lv_memo) = COND string(
+          WHEN cs_customer-memo IS INITIAL THEN lv_note
+          ELSE |{ cs_customer-memo }; { lv_note }| ).
+        IF strlen( lv_memo ) <= 255.
+          cs_customer-memo = lv_memo.
+        ELSE.
+          add_issue( EXPORTING is_row = is_row iv_field = 'MEMO'
+                       iv_message = 'Memo wuerde 255 Zeichen ueberschreiten; E-Mail siehe Fehlerprotokoll'
+                     CHANGING ct_issues = ct_issues ).
+        ENDIF.
+      ELSE.
+        cv_duplicates += 1.
+      ENDIF.
+      RETURN.
+    ENDIF.
+
+    IF strlen( lv_value ) > 255.
+      add_issue( EXPORTING is_row = is_row iv_field = lv_type
+                   iv_message = 'Kontaktwert ist laenger als 255 Zeichen'
+                 CHANGING ct_issues = ct_issues ).
+      RETURN.
+    ENDIF.
+
+    INSERT ls_contact INTO TABLE ct_seen.
+    IF sy-subrc <> 0.
+      cv_duplicates += 1.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_main) = SWITCH string( lv_type
+      WHEN 'PHONE' THEN cs_customer-phone
+      WHEN 'FAX' THEN cs_customer-fax
+      WHEN 'EMAIL' THEN cs_customer-email ).
+    DATA(lv_main_length) = COND i( WHEN lv_type = 'EMAIL' THEN 60 ELSE 15 ).
+
+    IF lv_main IS INITIAL AND strlen( lv_value ) <= lv_main_length.
+      CASE lv_type.
+        WHEN 'PHONE'. cs_customer-phone = lv_value.
+        WHEN 'FAX'.   cs_customer-fax = lv_value.
+        WHEN 'EMAIL'. cs_customer-email = lv_value.
+      ENDCASE.
+    ELSE.
+      INSERT ls_contact INTO TABLE ct_contacts.
+      IF lv_main IS INITIAL.
+        add_issue( EXPORTING is_row = is_row iv_field = lv_type
+                     iv_message = |Laenger als Hauptfeld ({ lv_main_length }); als Zusatzkontakt erhalten|
+                   CHANGING ct_issues = ct_issues ).
+      ENDIF.
+    ENDIF.
+  ENDMETHOD.
+
+
+  METHOD is_valid_email.
+    " Practical syntax check for unquoted ASCII email addresses.
+    " This does not verify whether a mailbox exists.
+    IF iv_email IS INITIAL OR strlen( iv_email ) > 254.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_pattern) =
+      '^[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+' &&
+      '(?:\.[A-Za-z0-9!#$%&''*+/=?^_`{|}~-]+)*@' &&
+      '[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?' &&
+      '(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$'.
+
+    FIND FIRST OCCURRENCE OF PCRE lv_pattern IN iv_email
+      MATCH LENGTH DATA(lv_match_length).
+    IF sy-subrc <> 0 OR lv_match_length <> strlen( iv_email ).
+      RETURN.
+    ENDIF.
+
+    DATA lv_local TYPE string.
+    DATA lv_domain TYPE string.
+    SPLIT iv_email AT '@' INTO lv_local lv_domain.
+    rv_valid = xsdbool( strlen( lv_local ) <= 64
+                       AND strlen( lv_domain ) <= 253 ).
+  ENDMETHOD.
+
+
+  METHOD build_log_rows.
+    DATA lv_entry_no TYPE i.
+    DATA(lv_created_at) = utclong_current( ).
+
+    LOOP AT it_issues INTO DATA(ls_issue).
+      lv_entry_no += 1.
+
+      " The overview texts have a limit; the original row remains complete.
+      DATA(lv_company) = ls_issue-company.
+      IF strlen( lv_company ) > 1333.
+        lv_company = substring( val = lv_company len = 1280 ) &&
+          '... [Vollstaendiger Originalwert in RAW_LINE]'.
+      ENDIF.
+      DATA(lv_message) = ls_issue-error_text.
+      IF strlen( lv_message ) > 1333.
+        lv_message = substring( val = lv_message len = 1280 ) &&
+          '... [Originaldaten in RAW_LINE]'.
+      ENDIF.
+
+      APPEND VALUE #(
+        run_uuid = iv_run_uuid entry_no = lv_entry_no
+        created_at = lv_created_at created_by = sy-uname
+        source_table = 'ZTL_00_CASESTUDY'
+        source_row = ls_issue-source_row
+        severity = ls_issue-severity status = 'O'
+        field_name = ls_issue-field_name
+        company = lv_company error_text = lv_message
+        raw_line = ls_issue-raw_line ) TO rt_log.
+    ENDLOOP.
+  ENDMETHOD.
+
+
+  METHOD persist_issues.
+    IF it_issues IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        rv_run_uuid = cl_system_uuid=>create_uuid_x16_static( ).
+        DATA(lt_log) = build_log_rows(
+          it_issues = it_issues iv_run_uuid = rv_run_uuid ).
+
+        INSERT zcs08_importlog FROM TABLE @lt_log.
+        IF sy-subrc <> 0 OR sy-dbcnt <> lines( lt_log ).
+          RAISE EXCEPTION TYPE zcx_cs08_import
+            EXPORTING iv_text = 'Protokolleintraege wurden nicht vollstaendig eingefuegt'.
+        ENDIF.
+      CATCH cx_uuid_error INTO DATA(lx_uuid).
+        RAISE EXCEPTION TYPE zcx_cs08_import
+          EXPORTING iv_text = |Importlauf-ID konnte nicht erzeugt werden: { lx_uuid->get_text( ) }|
+                    previous = lx_uuid.
+      CATCH cx_sy_open_sql_db INTO DATA(lx_sql).
+        RAISE EXCEPTION TYPE zcx_cs08_import
+          EXPORTING iv_text = |Protokoll konnte nicht gespeichert werden: { lx_sql->get_text( ) }|
+                    previous = lx_sql.
+    ENDTRY.
+  ENDMETHOD.
+
+
+  METHOD add_issue.
+    APPEND VALUE #( source_row = is_row-source_row
+                    company = is_row-company
+                    field_name = iv_field severity = iv_severity
+                    error_text = iv_message
+                    raw_line = is_row-raw_line ) TO ct_issues.
+  ENDMETHOD.
+
+ENDCLASS.
+
