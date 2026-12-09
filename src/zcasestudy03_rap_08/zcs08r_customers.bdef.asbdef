@@ -1,4 +1,4 @@
-// Draft-/Late-Numbering-Grundgeruest; Behavior-Pool-Logik folgt separat.
+
 managed implementation in class zbp_cs08r_customers unique;
 strict ( 2 );
 with draft;

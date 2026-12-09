@@ -48,7 +48,7 @@ annotate view ZC_CS08R_ORDERITEMS with
   } ]
   Orderitem;
   
-  @EndUserText.label: 'Itemid'
+  @EndUserText.label: 'Item'
   @UI.identification: [ {
     position: 40 , 
     label: 'Itemid'

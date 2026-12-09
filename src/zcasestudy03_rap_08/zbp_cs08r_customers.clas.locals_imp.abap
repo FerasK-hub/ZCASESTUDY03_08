@@ -1,39 +1,358 @@
-CLASS lhc_ZCS08R_CUSTOMERS DEFINITION INHERITING FROM cl_abap_behavior_handler.
-  PRIVATE SECTION.
 
-    METHODS get_instance_authorizations FOR INSTANCE AUTHORIZATION
-      keys REQUEST requested_authorizations FOR zcs08r_customers RESULT result.
+CLASS lcx_cs08_rap_numbering DEFINITION
+  INHERITING FROM cx_no_check
+  FINAL.
 
-    METHODS get_global_authorizations FOR GLOBAL AUTHORIZATION
-      REQUEST requested_authorizations FOR zcs08r_customers RESULT result.
+  PUBLIC SECTION.
+    DATA error_text TYPE string READ-ONLY.
 
+    METHODS constructor
+      IMPORTING
+        iv_text  TYPE string
+        previous TYPE REF TO cx_root OPTIONAL.
 ENDCLASS.
 
-CLASS lhc_ZCS08R_CUSTOMERS IMPLEMENTATION.
+CLASS lcx_cs08_rap_numbering IMPLEMENTATION.
+  METHOD constructor.
+    super->constructor( previous = previous ).
+    error_text = iv_text.
+  ENDMETHOD.
+ENDCLASS.
+
+
+CLASS lhc_zcs08r_customers DEFINITION
+  INHERITING FROM cl_abap_behavior_handler.
+
+  PRIVATE SECTION.
+    METHODS get_instance_authorizations FOR INSTANCE AUTHORIZATION
+      keys REQUEST requested_authorizations
+      FOR zcs08r_customers RESULT result.
+
+    METHODS get_global_authorizations FOR GLOBAL AUTHORIZATION
+      REQUEST requested_authorizations
+      FOR zcs08r_customers RESULT result.
+ENDCLASS.
+
+CLASS lhc_zcs08r_customers IMPLEMENTATION.
 
   METHOD get_instance_authorizations.
+    " Vorlaeufige Testfreigabe fuer die Fallstudie, noch keine fachliche
+    " Berechtigungspruefung. Die PLZ-Zugriffskontrolle folgt bei T125.
+    LOOP AT keys ASSIGNING FIELD-SYMBOL(<key>).
+      APPEND INITIAL LINE TO result ASSIGNING FIELD-SYMBOL(<authorization>).
+      <authorization>-%tky = <key>-%tky.
+
+      IF requested_authorizations-%update = if_abap_behv=>mk-on.
+        <authorization>-%update = if_abap_behv=>auth-allowed.
+      ENDIF.
+
+      IF requested_authorizations-%delete = if_abap_behv=>mk-on.
+        <authorization>-%delete = if_abap_behv=>auth-allowed.
+      ENDIF.
+
+      IF requested_authorizations-%action-Edit = if_abap_behv=>mk-on.
+        <authorization>-%action-Edit = if_abap_behv=>auth-allowed.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD get_global_authorizations.
+    " Vorlaeufige Testfreigabe fuer CREATE im Trainingssystem.
+    IF requested_authorizations-%create = if_abap_behv=>mk-on.
+      result-%create = if_abap_behv=>auth-allowed.
+    ENDIF.
   ENDMETHOD.
 
 ENDCLASS.
 
-CLASS lsc_ZCS08R_CUSTOMERS DEFINITION INHERITING FROM cl_abap_behavior_saver.
+
+CLASS lsc_zcs08r_customers DEFINITION
+  INHERITING FROM cl_abap_behavior_saver.
+
   PROTECTED SECTION.
-
     METHODS adjust_numbers REDEFINITION.
-
     METHODS cleanup_finalize REDEFINITION.
-
 ENDCLASS.
 
-CLASS lsc_ZCS08R_CUSTOMERS IMPLEMENTATION.
+CLASS lsc_zcs08r_customers IMPLEMENTATION.
 
   METHOD adjust_numbers.
+    TRY.
+        " Neue Kontakte zu neuen Kunden haben noch keine Customerid.
+        " Der RAP-Puffer kennt den Elternbezug bereits ueber die %pid.
+        IF mapped-zcs08r_contacts IS NOT INITIAL.
+          READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+            ENTITY zcs08r_contacts BY \_Customer
+              FROM VALUE #(
+                FOR contact IN mapped-zcs08r_contacts
+                WHERE ( %tmp-Customerid IS INITIAL )
+                ( %pid = contact-%pid
+                  %key = contact-%tmp ) )
+              LINK DATA(lt_contact_customer_links)
+              FAILED DATA(ls_parent_read_failed).
+
+          IF ls_parent_read_failed IS NOT INITIAL.
+            RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: Elternbezug eines neuen Kontakts konnte nicht gelesen werden' ).
+          ENDIF.
+        ENDIF.
+
+        " Neue Bestellungen zu neuen Kunden: vorlaeufigen Elternbezug lesen.
+        IF mapped-zcs08r_custorders IS NOT INITIAL.
+          READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+            ENTITY zcs08r_custorders BY \_Customer
+              FROM VALUE #(
+                FOR customer_order IN mapped-zcs08r_custorders
+                WHERE ( %tmp-Customerid IS INITIAL )
+                ( %pid = customer_order-%pid
+                  %key = customer_order-%tmp ) )
+              LINK DATA(lt_order_customer_links)
+              FAILED DATA(ls_order_parent_read_failed).
+
+          IF ls_order_parent_read_failed IS NOT INITIAL.
+            RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: Elternbezug einer neuen Bestellung konnte nicht gelesen werden' ).
+          ENDIF.
+        ENDIF.
+
+        " Neue Positionen zu neuen Bestellungen: direkten Elternbezug lesen.
+        " Entscheidend ist _Order, nicht nur der Bezug zum Kunden.
+        IF mapped-zcs08r_orderitems IS NOT INITIAL.
+          READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+            ENTITY zcs08r_orderitems BY \_Order
+              FROM VALUE #(
+                FOR order_item IN mapped-zcs08r_orderitems
+                WHERE ( %tmp-Customerid IS INITIAL OR %tmp-Orderid IS INITIAL )
+                ( %pid = order_item-%pid
+                  %key = order_item-%tmp ) )
+              LINK DATA(lt_item_order_links)
+              FAILED DATA(ls_item_parent_read_failed).
+
+          IF ls_item_parent_read_failed IS NOT INITIAL.
+            RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: Elternbestellung einer neuen Position konnte nicht gelesen werden' ).
+          ENDIF.
+        ENDIF.
+
+        " 1. Neue Kunden erhalten ihre bisherige Nummernkreis-Nummer.
+        LOOP AT mapped-zcs08r_customers
+             ASSIGNING FIELD-SYMBOL(<customer_mapping>).
+          <customer_mapping>-%key-Customerid =
+            zcl_cs08_numbering=>next_customer_id( ).
+        ENDLOOP.
+
+        " 2. Jeden neuen Kontakt dem endgueltigen Kunden zuordnen.
+        LOOP AT mapped-zcs08r_contacts
+             ASSIGNING FIELD-SYMBOL(<contact_mapping>).
+
+          IF <contact_mapping>-%tmp-Customerid IS NOT INITIAL.
+            " Neuer Kontakt zu einem bereits vorhandenen Kunden.
+            <contact_mapping>-%key-Customerid =
+              <contact_mapping>-%tmp-Customerid.
+          ELSE.
+            " Neuer Kunde und neuer Kontakt werden gemeinsam aktiviert.
+            READ TABLE lt_contact_customer_links
+              ASSIGNING FIELD-SYMBOL(<parent_link>)
+              WITH KEY pid COMPONENTS source-%pid = <contact_mapping>-%pid.
+
+            IF sy-subrc <> 0.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: RAP-Elternzuordnung fuer neuen Kontakt fehlt' ).
+            ENDIF.
+
+            READ TABLE mapped-zcs08r_customers
+              ASSIGNING FIELD-SYMBOL(<parent_mapping>)
+              WITH KEY pid COMPONENTS %pid = <parent_link>-target-%pid.
+
+            IF sy-subrc <> 0.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: Kundennummer im Eltern-Mapping fehlt' ).
+            ENDIF.
+
+            IF <parent_mapping>-%key-Customerid IS INITIAL.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: endgueltige Kundennummer ist leer' ).
+            ENDIF.
+
+            <contact_mapping>-%key-Customerid =
+              <parent_mapping>-%key-Customerid.
+          ENDIF.
+        ENDLOOP.
+
+        " 3. Kontakt-IDs je Kunde ab der hoechsten vorhandenen ID vergeben.
+        " RAP sperrt den Kunden als Lock-Master fuer UI-Aenderungen.
+        LOOP AT mapped-zcs08r_contacts INTO DATA(ls_contact_group)
+             GROUP BY ls_contact_group-Customerid.
+
+          SELECT SINGLE FROM zcs08_contacts
+            FIELDS MAX( contactid )
+            WHERE customerid = @ls_contact_group-Customerid
+            INTO @DATA(lv_highest_contactid).
+
+          DATA(lv_next_contact_number) = CONV i( lv_highest_contactid ).
+          DATA lv_contactid TYPE n LENGTH 6.
+
+          LOOP AT GROUP ls_contact_group
+               ASSIGNING FIELD-SYMBOL(<numbered_contact>).
+            IF lv_next_contact_number >= 999999.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = |Kontakt-ID-Bereich fuer Kunde { ls_contact_group-Customerid } ist ausgeschoepft| ).
+            ENDIF.
+
+            lv_next_contact_number += 1.
+            lv_contactid = lv_next_contact_number.
+            <numbered_contact>-%key-Contactid = lv_contactid.
+          ENDLOOP.
+        ENDLOOP.
+
+        " 4. Neue Bestellungen dem endgueltigen Kunden zuordnen.
+        LOOP AT mapped-zcs08r_custorders
+             ASSIGNING FIELD-SYMBOL(<order_mapping>).
+
+          IF <order_mapping>-%tmp-Customerid IS NOT INITIAL.
+            <order_mapping>-%key-Customerid =
+              <order_mapping>-%tmp-Customerid.
+          ELSE.
+            READ TABLE lt_order_customer_links
+              ASSIGNING FIELD-SYMBOL(<order_parent_link>)
+              WITH KEY pid COMPONENTS source-%pid = <order_mapping>-%pid.
+
+            IF sy-subrc <> 0.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: RAP-Elternzuordnung fuer neue Bestellung fehlt' ).
+            ENDIF.
+
+            READ TABLE mapped-zcs08r_customers
+              ASSIGNING FIELD-SYMBOL(<order_customer_mapping>)
+              WITH KEY pid COMPONENTS %pid = <order_parent_link>-target-%pid.
+
+            IF sy-subrc <> 0.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: Kundennummer im Bestell-Eltern-Mapping fehlt' ).
+            ENDIF.
+
+            IF <order_customer_mapping>-%key-Customerid IS INITIAL.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: endgueltige Kundennummer der Bestellung ist leer' ).
+            ENDIF.
+
+            <order_mapping>-%key-Customerid =
+              <order_customer_mapping>-%key-Customerid.
+          ENDIF.
+        ENDLOOP.
+
+        " 5. Sechsstellige Bestellnummern je Kunde vergeben.
+        " Customerid + Orderid bilden zusammen den fachlichen Schluessel.
+        LOOP AT mapped-zcs08r_custorders INTO DATA(ls_order_group)
+             GROUP BY ls_order_group-Customerid.
+
+          SELECT SINGLE FROM zcs08_custorders
+            FIELDS MAX( orderid )
+            WHERE customerid = @ls_order_group-Customerid
+            INTO @DATA(lv_highest_orderid).
+
+          " Vorhandene Bestellnummern muessen zur numerischen Regel passen.
+          IF lv_highest_orderid IS NOT INITIAL
+             AND lv_highest_orderid CN '0123456789'.
+            RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = |Bestellnummer { lv_highest_orderid } bei Kunde { ls_order_group-Customerid } ist nicht sechsstellig numerisch| ).
+          ENDIF.
+
+          DATA(lv_next_order_number) = COND i(
+            WHEN lv_highest_orderid IS INITIAL THEN 0
+            ELSE CONV i( lv_highest_orderid ) ).
+          DATA lv_orderid TYPE n LENGTH 6.
+
+          LOOP AT GROUP ls_order_group
+               ASSIGNING FIELD-SYMBOL(<numbered_order>).
+            IF lv_next_order_number >= 999999.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = |Bestellnummern fuer Kunde { ls_order_group-Customerid } sind ausgeschoepft| ).
+            ENDIF.
+
+            lv_next_order_number += 1.
+            lv_orderid = lv_next_order_number.
+            <numbered_order>-%key-Orderid = lv_orderid.
+          ENDLOOP.
+        ENDLOOP.
+
+        " 6. Neue Positionen der endgueltigen Bestellung zuordnen.
+        LOOP AT mapped-zcs08r_orderitems
+             ASSIGNING FIELD-SYMBOL(<item_mapping>).
+
+          IF <item_mapping>-%tmp-Customerid IS NOT INITIAL
+             AND <item_mapping>-%tmp-Orderid IS NOT INITIAL.
+            " Neue Position zu einer bereits vorhandenen Bestellung.
+            <item_mapping>-%key-Customerid = <item_mapping>-%tmp-Customerid.
+            <item_mapping>-%key-Orderid = <item_mapping>-%tmp-Orderid.
+          ELSE.
+            " Die Elternbestellung ist ebenfalls neu. Deren finales Mapping
+            " enthaelt jetzt sowohl Customerid als auch Orderid.
+            READ TABLE lt_item_order_links
+              ASSIGNING FIELD-SYMBOL(<item_parent_link>)
+              WITH KEY pid COMPONENTS source-%pid = <item_mapping>-%pid.
+
+            IF sy-subrc <> 0.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: RAP-Elternzuordnung fuer neue Position fehlt' ).
+            ENDIF.
+
+            READ TABLE mapped-zcs08r_custorders
+              ASSIGNING FIELD-SYMBOL(<item_parent_mapping>)
+              WITH KEY pid COMPONENTS %pid = <item_parent_link>-target-%pid.
+
+            IF sy-subrc <> 0.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: Schluessel im Bestell-Mapping der Position fehlt' ).
+            ENDIF.
+
+            IF <item_parent_mapping>-%key-Customerid IS INITIAL
+               OR <item_parent_mapping>-%key-Orderid IS INITIAL.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = 'Interner Fehler: endgueltiger Elternschluessel der Position ist unvollstaendig' ).
+            ENDIF.
+
+            <item_mapping>-%key-Customerid =
+              <item_parent_mapping>-%key-Customerid.
+            <item_mapping>-%key-Orderid =
+              <item_parent_mapping>-%key-Orderid.
+          ENDIF.
+        ENDLOOP.
+
+        " 7. Positionen je vollstaendigem Bestellschluessel nummerieren.
+        " Gleiche Orderid bei unterschiedlichen Kunden ist zulaessig.
+        LOOP AT mapped-zcs08r_orderitems INTO DATA(ls_item_group)
+             GROUP BY ( Customerid = ls_item_group-Customerid
+                        Orderid    = ls_item_group-Orderid )
+             INTO DATA(ls_item_order_key).
+
+          SELECT SINGLE FROM zcs08_orderitems
+            FIELDS MAX( orderitem )
+            WHERE customerid = @ls_item_order_key-Customerid
+              AND orderid = @ls_item_order_key-Orderid
+            INTO @DATA(lv_highest_orderitem).
+
+          IF lv_highest_orderitem IS NOT INITIAL
+             AND lv_highest_orderitem CN '0123456789'.
+            RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = |Positionsnummer { lv_highest_orderitem } ist nicht dreistellig numerisch| ).
+          ENDIF.
+
+          DATA(lv_next_item_number) = COND i(
+            WHEN lv_highest_orderitem IS INITIAL THEN 0
+            ELSE CONV i( lv_highest_orderitem ) ).
+          DATA lv_orderitem TYPE n LENGTH 3.
+
+          LOOP AT GROUP ls_item_order_key
+               ASSIGNING FIELD-SYMBOL(<numbered_item>).
+            IF lv_next_item_number >= 999.
+              RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text = |Positionsnummern fuer Kunde { ls_item_order_key-Customerid }, Bestellung { ls_item_order_key-Orderid } sind ausgeschoepft| ).
+            ENDIF.
+
+            lv_next_item_number += 1.
+            lv_orderitem = lv_next_item_number.
+            <numbered_item>-%key-Orderitem = lv_orderitem.
+          ENDLOOP.
+        ENDLOOP.
+
+      CATCH zcx_cs08_import INTO DATA(lx_numbering).
+        " Technischer Notabbruch nach dem Point-of-no-return.
+        RAISE EXCEPTION NEW lcx_cs08_rap_numbering( iv_text  = lx_numbering->error_text
+                                                    previous = lx_numbering ).
+    ENDTRY.
+
+    " %pre/%pid/%tmp bleiben erhalten; nur %key wird gesetzt.
+    " Alle vier Entitaeten haben jetzt eine explizite Schluesselzuordnung.
+    " Die Speicherung und den Commit uebernimmt das Managed RAP Framework.
   ENDMETHOD.
 
   METHOD cleanup_finalize.
+    " Kein eigener statischer Puffer vorhanden, daher nichts zu bereinigen.
   ENDMETHOD.
 
 ENDCLASS.
+
