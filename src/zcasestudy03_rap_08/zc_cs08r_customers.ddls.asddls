@@ -54,8 +54,18 @@ define root view entity ZC_CS08R_CUSTOMERS
       Email,
       Url,
       @Semantics.currencyCode: true
+      @Consumption.valueHelpDefinition: [ {
+      entity: { name: 'I_Currency', element: 'Currency' },
+      qualifier: 'SourceCurrencyVH',
+      useForValidation: true
+      } ]
       Currency,
       @Semantics.currencyCode: true
+      @Consumption.valueHelpDefinition: [ {
+      entity: { name: 'I_Currency', element: 'Currency' },
+      qualifier: 'TargetCurrencyVH',
+      useForValidation: true
+      } ]
       CurrencyTarget,
       Language,
       Weblogin,

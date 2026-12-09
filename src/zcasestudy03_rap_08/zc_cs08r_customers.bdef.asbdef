@@ -32,7 +32,11 @@ use etag
 
   use action checkEmail;
 
+  use action checkConversion;
 
+  use action checkSourceCurrency;
+  use action checkTargetCurrency;
+  use action checkConversionDate;
 }
 
 define behavior for ZC_CS08R_CUSTORDERS alias ZcCs08rCustorders

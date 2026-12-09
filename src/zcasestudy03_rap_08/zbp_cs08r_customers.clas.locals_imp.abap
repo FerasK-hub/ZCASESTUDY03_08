@@ -51,9 +51,120 @@ CLASS lhc_zcs08r_customers DEFINITION
     METHODS get_global_authorizations FOR GLOBAL AUTHORIZATION
       REQUEST requested_authorizations
       FOR zcs08r_customers RESULT result.
+
+
+
+    METHODS calcSalesOnModify FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR zcs08r_customers~calcSalesOnModify.
+
+    METHODS calcSalesOnSave FOR DETERMINE ON SAVE
+      IMPORTING keys FOR zcs08r_customers~calcSalesOnSave.
+
+    METHODS validateConversion FOR VALIDATE ON SAVE
+      IMPORTING keys FOR zcs08r_customers~validateConversion.
+
+    METHODS completeSales
+      IMPORTING it_keys            TYPE tt_customer_keys
+      RETURNING VALUE(rt_messages) TYPE tt_customer_messages.
+
+
 ENDCLASS.
 
 CLASS lhc_zcs08r_customers IMPLEMENTATION.
+
+
+  METHOD calcSalesOnModify.
+    DATA(lt_messages) = completeSales( CORRESPONDING #( keys ) ).
+    reported-zcs08r_customers = CORRESPONDING #(
+      BASE ( reported-zcs08r_customers ) lt_messages ).
+  ENDMETHOD.
+
+  METHOD calcSalesOnSave.
+    DATA(lt_messages) = completeSales( CORRESPONDING #( keys ) ).
+    reported-zcs08r_customers = CORRESPONDING #(
+      BASE ( reported-zcs08r_customers ) lt_messages ).
+  ENDMETHOD.
+
+  METHOD completeSales.
+    READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+      ENTITY zcs08r_customers
+        FIELDS ( SalesVolume Currency CurrencyTarget ChangeRateDate SalesVolumeTarget )
+        WITH CORRESPONDING #( it_keys )
+        RESULT DATA(lt_customers).
+
+    DATA lt_updates TYPE TABLE FOR UPDATE zcs08r_customers.
+
+    LOOP AT lt_customers INTO DATA(ls_customer).
+      DATA(ls_conversion) = zcl_cs08_currency=>convert(
+        iv_amount = ls_customer-SalesVolume
+        iv_source = ls_customer-Currency
+        iv_target = ls_customer-CurrencyTarget
+        iv_date   = ls_customer-ChangeRateDate ).
+
+      " Bei Fehlern ist AMOUNT initial: keinen alten Zielbetrag anzeigen.
+      " Die separate Validierung meldet den Grund und blockiert die Aktivierung.
+      IF ls_customer-SalesVolumeTarget <> ls_conversion-amount
+         OR ls_customer-ChangeRateDate <> ls_conversion-rate_date.
+        APPEND VALUE #(
+          %tky = ls_customer-%tky
+          SalesVolumeTarget = ls_conversion-amount
+          ChangeRateDate = ls_conversion-rate_date
+        ) TO lt_updates.
+      ENDIF.
+    ENDLOOP.
+
+    IF lt_updates IS NOT INITIAL.
+      MODIFY ENTITIES OF zcs08r_customers IN LOCAL MODE
+        ENTITY zcs08r_customers
+          UPDATE FIELDS ( SalesVolumeTarget ChangeRateDate )
+          WITH lt_updates
+          REPORTED DATA(ls_update_messages).
+      APPEND LINES OF ls_update_messages-zcs08r_customers TO rt_messages.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD validateConversion.
+    READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+      ENTITY zcs08r_customers
+        FIELDS ( SalesVolume Currency CurrencyTarget ChangeRateDate SalesVolumeTarget )
+        WITH CORRESPONDING #( keys )
+        RESULT DATA(lt_customers).
+
+    LOOP AT lt_customers INTO DATA(ls_customer).
+      APPEND VALUE #(
+        %tky = ls_customer-%tky
+        %state_area = 'CONVERT_SALES'
+      ) TO reported-zcs08r_customers.
+
+      DATA(ls_conversion) = zcl_cs08_currency=>convert(
+        iv_amount = ls_customer-SalesVolume
+        iv_source = ls_customer-Currency
+        iv_target = ls_customer-CurrencyTarget
+        iv_date   = ls_customer-ChangeRateDate ).
+
+      IF ls_conversion-ok = abap_true.
+        IF ls_customer-SalesVolumeTarget = ls_conversion-amount
+           AND ls_customer-ChangeRateDate = ls_conversion-rate_date.
+          CONTINUE.
+        ENDIF.
+        ls_conversion-error_text = 'Die Umrechnung ist nicht aktuell. Bitte lassen Sie den Betrag erneut berechnen.'.
+      ENDIF.
+
+      APPEND VALUE #( %tky = ls_customer-%tky ) TO failed-zcs08r_customers.
+      APPEND VALUE #(
+        %tky = ls_customer-%tky
+        %state_area = 'CONVERT_SALES'
+        %element-CurrencyTarget = if_abap_behv=>mk-on
+        %element-Currency = if_abap_behv=>mk-on
+        %element-ChangeRateDate = if_abap_behv=>mk-on
+        %msg = new_message_with_text(
+          severity = if_abap_behv_message=>severity-error
+          text = ls_conversion-error_text )
+      ) TO reported-zcs08r_customers.
+    ENDLOOP.
+  ENDMETHOD.
+
+
 
   METHOD setCityOnModify.
     DATA(lt_messages) = completeCity(

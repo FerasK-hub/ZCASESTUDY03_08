@@ -96,7 +96,7 @@ annotate view ZC_CS08R_CUSTOMERS with
   } ]
   @UI.selectionField: [ {
    position: 60
- } ]
+  } ]
   Street;
 
   @EndUserText.label: 'Ort'
@@ -194,6 +194,14 @@ annotate view ZC_CS08R_CUSTOMERS with
   } ]
   SalesVolumeTarget;
 
+
+  @EndUserText.label: 'Zielwährung'
+  @UI.identification: [ {
+    position: 125,
+    label: 'Zielwährung'
+  } ]
+  CurrencyTarget;
+
   @EndUserText.label: 'Wechselkursdatum'
   @UI.identification: [ {
     position: 140 ,
@@ -288,7 +296,7 @@ annotate view ZC_CS08R_CUSTOMERS with
   } ]
   @UI.selectionField: [ {
    position: 200
- } ]
+  } ]
   Weblogin;
 
   @EndUserText.label: 'Web-Passwort'
@@ -324,7 +332,7 @@ annotate view ZC_CS08R_CUSTOMERS with
   } ]
   @UI.lineItem: [ {
    position: 230
- } ]
+  } ]
   @UI.selectionField: [ {
     position: 230
   } ]
@@ -381,6 +389,5 @@ annotate view ZC_CS08R_CUSTOMERS with
   @EndUserText.label: 'Umsatzwährung'
   Currency;
 
-  @EndUserText.label: 'Zielwährung'
-  CurrencyTarget;
+
 }

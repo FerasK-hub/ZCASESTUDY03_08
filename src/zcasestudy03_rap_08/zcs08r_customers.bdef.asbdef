@@ -17,6 +17,7 @@ etag master LocalLastChangedAt
 
   field ( readonly ) Customerid;
   field ( readonly )
+  SalesVolumeTarget,
   Country,
   City,
   CreatedBy,
@@ -36,6 +37,9 @@ etag master LocalLastChangedAt
   {
     determination setCityOnSave;
     validation validateEmail;
+
+    determination ( always ) calcSalesOnSave;
+    validation ( always ) validateConversion;
   }
 
   validation validateEmail on save
@@ -56,18 +60,78 @@ etag master LocalLastChangedAt
     field Postcode affects field City;
     determine action checkEmail
     executed on field Email affects messages;
+
+    determine action checkConversion
+    executed on field SalesVolume
+    affects field SalesVolumeTarget, field ChangeRateDate, messages;
+
+    determine action checkSourceCurrency
+    executed on field Currency
+    affects field SalesVolumeTarget, field ChangeRateDate, messages;
+
+    determine action checkTargetCurrency
+    executed on field CurrencyTarget
+    affects field SalesVolumeTarget, field ChangeRateDate, messages;
+
+    determine action checkConversionDate
+    executed on field ChangeRateDate
+    affects field SalesVolumeTarget, messages;
   }
 
   determination setCityOnModify on modify
   {
     create;
     field Country, Postcode;
+
   }
 
   determination setCityOnSave on save
   {
     create;
     update;
+  }
+
+  determination calcSalesOnModify on modify
+  {
+    create;
+    field SalesVolume, Currency, CurrencyTarget, ChangeRateDate;
+  }
+
+  determination calcSalesOnSave on save
+  {
+    create;
+    update;
+  }
+
+  validation validateConversion on save
+  {
+    create;
+    update;
+    field SalesVolume, Currency, CurrencyTarget, ChangeRateDate;
+  }
+
+  determine action ( authorization : update ) checkConversion
+  {
+    determination calcSalesOnSave;
+    validation validateConversion;
+  }
+
+  determine action ( authorization : update ) checkSourceCurrency
+  {
+    determination calcSalesOnSave;
+    validation validateConversion;
+  }
+
+  determine action ( authorization : update ) checkTargetCurrency
+  {
+    determination calcSalesOnSave;
+    validation validateConversion;
+  }
+
+  determine action ( authorization : update ) checkConversionDate
+  {
+    determination calcSalesOnSave;
+    validation validateConversion;
   }
 
 

@@ -1,77 +1,83 @@
 @Metadata.allowExtensions: true
 @Metadata.ignorePropagatedAnnotations: true
-@Endusertext: {
-  Label: 'Kundenbestellungen'
+@EndUserText: {
+  label: 'Kundenbestellungen'
 }
-@Objectmodel: {
-  Supportedcapabilities: [ #UI_PROVIDER_PROJECTION_SOURCE ]
+@ObjectModel: {
+  supportedCapabilities: [ #UI_PROVIDER_PROJECTION_SOURCE ]
 }
 @AccessControl.authorizationCheck: #MANDATORY
 define view entity ZC_CS08R_CUSTORDERS
   as projection on ZCS08R_CUSTORDERS
-  association [1..1] to ZCS08R_CUSTORDERS as _BaseEntity on $projection.CUSTOMERID = _BaseEntity.CUSTOMERID and $projection.ORDERID = _BaseEntity.ORDERID
+  association [1..1] to ZCS08R_CUSTORDERS as _BaseEntity on  $projection.Customerid = _BaseEntity.Customerid
+                                                         and $projection.Orderid    = _BaseEntity.Orderid
 {
-  @Endusertext: {
-    Label: 'Kunde', 
-    Quickinfo: 'Datenelement Kunde'
-  }
+      @EndUserText: {
+        label: 'Kunde',
+        quickInfo: 'Datenelement Kunde'
+      }
   key Customerid,
-  @Endusertext: {
-    Label: 'Order', 
-    Quickinfo: 'Order'
-  }
+      @EndUserText: {
+        label: 'Order',
+        quickInfo: 'Order'
+      }
   key Orderid,
-  OrderDate,
-  @Semantics: {
-    Amount.Currencycode: 'Currency'
-  }
-  OrderTotal,
-  Discount,
-  Info,
-  Status,
-  @Semantics.currencyCode: true
-  Currency,
-  @Endusertext: {
-    Label: 'Angelegt von', 
-    Quickinfo: 'Angelegt von Benutzer'
-  }
-  @Semantics: {
-    User.Createdby: true
-  }
-  CreatedBy,
-  @Endusertext: {
-    Label: 'Angelegt am', 
-    Quickinfo: 'Anlegedatum/-uhrzeit'
-  }
-  @Semantics: {
-    Systemdatetime.Createdat: true
-  }
-  CreatedAt,
-  @Endusertext: {
-    Label: 'Geändert von (lokal)', 
-    Quickinfo: 'Letzte Änderung der lokalen Instanz durch Benutzer'
-  }
-  @Semantics: {
-    User.Localinstancelastchangedby: true
-  }
-  LocalLastChangedBy,
-  @Endusertext: {
-    Label: 'Geändert am (lokal)', 
-    Quickinfo: 'Datum und Uhrzeit der letzten Änderung der lokalen Instanz'
-  }
-  @Semantics: {
-    Systemdatetime.Localinstancelastchangedat: true
-  }
-  LocalLastChangedAt,
-  @Endusertext: {
-    Label: 'Geändert am', 
-    Quickinfo: 'Datum und Uhrzeit der letzten Änderung'
-  }
-  @Semantics: {
-    Systemdatetime.Lastchangedat: true
-  }
-  LastChangedAt,
-  _Customer : redirected to parent ZC_CS08R_CUSTOMERS,
-  _Items : redirected to composition child ZC_CS08R_ORDERITEMS,
-  _BaseEntity
+      OrderDate,
+      @Semantics: {
+        amount.currencyCode: 'Currency'
+      }
+      OrderTotal,
+      Discount,
+      Info,
+      Status,
+      @Semantics.currencyCode: true
+      @Consumption.valueHelpDefinition: [ {
+      entity: { name: 'I_Currency', element: 'Currency' },
+      qualifier: 'SourceCurrencyVH',
+      useForValidation: true
+      } ]
+      Currency,
+      @EndUserText: {
+        label: 'Angelegt von',
+        quickInfo: 'Angelegt von Benutzer'
+      }
+      @Semantics: {
+        user.createdBy: true
+      }
+      CreatedBy,
+      @EndUserText: {
+        label: 'Angelegt am',
+        quickInfo: 'Anlegedatum/-uhrzeit'
+      }
+      @Semantics: {
+        systemDateTime.createdAt: true
+      }
+      CreatedAt,
+      @EndUserText: {
+        label: 'Geändert von (lokal)',
+        quickInfo: 'Letzte Änderung der lokalen Instanz durch Benutzer'
+      }
+      @Semantics: {
+        user.localInstanceLastChangedBy: true
+      }
+      LocalLastChangedBy,
+      @EndUserText: {
+        label: 'Geändert am (lokal)',
+        quickInfo: 'Datum und Uhrzeit der letzten Änderung der lokalen Instanz'
+      }
+      @Semantics: {
+        systemDateTime.localInstanceLastChangedAt: true
+      }
+      LocalLastChangedAt,
+      @EndUserText: {
+        label: 'Geändert am',
+        quickInfo: 'Datum und Uhrzeit der letzten Änderung'
+      }
+      @Semantics: {
+        systemDateTime.lastChangedAt: true
+      }
+      LastChangedAt,
+      _Customer : redirected to parent ZC_CS08R_CUSTOMERS,
+      _Items    : redirected to composition child ZC_CS08R_ORDERITEMS,
+      _BaseEntity
 }
