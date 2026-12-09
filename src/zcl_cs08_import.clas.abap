@@ -121,6 +121,7 @@ CLASS zcl_cs08_import DEFINITION
         total_contacts     TYPE i,
         saved_log_entries  TYPE i,
         diagnostics        TYPE tt_messages,
+        badi_info          TYPE zif_cs08_import_info=>ty_info,
       END OF ty_run_summary.
 
     " Standalone transaction entry point, shared by F9 and Application Jobs.
@@ -187,6 +188,14 @@ CLASS zcl_cs08_import IMPLEMENTATION.
     IF ls_run-run_uuid IS NOT INITIAL.
       out->write( data = ls_run-run_uuid name = 'RUN_UUID' ).
     ENDIF.
+    out->write( |BAdI-Anbieter: { ls_run-badi_info-provider }| ).
+    out->write( |BAdI - neue Kunden: { ls_run-badi_info-new_customers }| ).
+    out->write( |BAdI - neue Zusatzkontakte: { ls_run-badi_info-new_contacts }| ).
+    out->write( |BAdI - Fehlermeldungen: { ls_run-badi_info-error_count }| ).
+    out->write( |BAdI - Warnungen: { ls_run-badi_info-warning_count }| ).
+    out->write( data = ls_run-badi_info-new_customer_ids name = 'BAdI - neue Kundennummern' ).
+    out->write( data = ls_run-badi_info-error_source_rows name = 'BAdI - fehlerhafte Quellzeilen' ).
+
     LOOP AT ls_run-diagnostics INTO DATA(lv_diagnostic).
       out->write( lv_diagnostic ).
     ENDLOOP.
@@ -200,6 +209,10 @@ CLASS zcl_cs08_import IMPLEMENTATION.
     DATA lv_failure TYPE string.
     DATA lo_cause TYPE REF TO cx_root.
     DATA ls_plan TYPE zcl_cs08_customer_store=>ty_plan.
+    DATA lo_info_badi TYPE REF TO zbadi_cs08_import_info.
+    DATA lt_badi_ids TYPE zif_cs08_import_info=>tt_customer_ids.
+    DATA lt_badi_issues TYPE zif_cs08_import_info=>tt_issues.
+    DATA lv_failure_area TYPE string VALUE 'PERSISTENCE'.
 
     TRY.
         DATA(lt_source) = read_source( ).
@@ -214,6 +227,25 @@ CLASS zcl_cs08_import IMPLEMENTATION.
         DATA(lo_store) = NEW zcl_cs08_customer_store( ).
         ls_plan = lo_store->save( rs_run-result ).
         APPEND LINES OF ls_plan-issues TO rs_run-result-issues.
+
+        " Extension point for additional information. The transaction is
+        " still open; implementations must not COMMIT/ROLLBACK themselves.
+        lv_failure_area = 'BADI'.
+        LOOP AT ls_plan-new_customers INTO DATA(ls_new_customer).
+          INSERT ls_new_customer-customerid INTO TABLE lt_badi_ids.
+        ENDLOOP.
+        lt_badi_issues = CORRESPONDING #( rs_run-result-issues ).
+        DATA(lv_badi_new_contacts) = lines( ls_plan-new_contacts ).
+        GET BADI lo_info_badi.
+        CALL BADI lo_info_badi->get_info
+          EXPORTING
+            it_new_customer_ids = lt_badi_ids
+            iv_new_contacts     = lv_badi_new_contacts
+            it_issues           = lt_badi_issues
+          IMPORTING
+            es_info             = rs_run-badi_info.
+        lv_failure_area = 'PERSISTENCE'.
+
         IF rs_run-result-issues IS NOT INITIAL.
           rs_run-run_uuid = persist_issues( rs_run-result-issues ).
         ENDIF.
@@ -239,7 +271,7 @@ CLASS zcl_cs08_import IMPLEMENTATION.
     ENDIF.
 
     IF lv_committed = abap_false.
-      APPEND VALUE #( field_name = 'PERSISTENCE' severity = 'E'
+      APPEND VALUE #( field_name = lv_failure_area severity = 'E'
         error_text = lv_failure ) TO rs_run-result-issues.
       TRY.
           rs_run-run_uuid = persist_issues( rs_run-result-issues ).
