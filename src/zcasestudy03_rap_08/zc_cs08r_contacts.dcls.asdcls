@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZC_CS08R_CONTACTS'
+@MappingRole: true
+define role ZC_CS08R_CONTACTS {
+  grant select on ZC_CS08R_CONTACTS
+  where INHERITING CONDITIONS FROM ENTITY ZCS08R_CONTACTS REPLACING { ROOT WITH _BaseEntity };
+}

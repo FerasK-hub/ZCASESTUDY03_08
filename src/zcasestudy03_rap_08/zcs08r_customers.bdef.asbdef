@@ -1,0 +1,179 @@
+// Draft-/Late-Numbering-Grundgeruest; Behavior-Pool-Logik folgt separat.
+managed implementation in class zbp_cs08r_customers unique;
+strict ( 2 );
+with draft;
+
+define behavior for ZCS08R_CUSTOMERS
+persistent table zcs08_customers
+draft table zcs08_d_cust
+late numbering
+lock master total etag LastChangedAt
+authorization master ( instance )
+etag master LocalLastChangedAt
+{
+  create ( authorization : global );
+  update;
+  delete;
+
+  field ( readonly ) Customerid;
+  field ( readonly )
+  CreatedBy,
+  CreatedAt,
+  LocalLastChangedBy,
+  LocalLastChangedAt,
+  LastChangedAt;
+
+  association _Contacts { create; with draft; }
+  association _Orders { create; with draft; }
+
+  draft action Edit;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare;
+
+
+  mapping for zcs08_customers
+    {
+      Customerid         = customerid;
+      Salutation         = salutation;
+      LastName           = last_name;
+      FirstName          = first_name;
+      Company            = company;
+      Street             = street;
+      City               = city;
+      Country            = country;
+      Postcode           = postcode;
+      AccLock            = acc_lock;
+      LastDate           = last_date;
+      SalesVolume        = sales_volume;
+      SalesVolumeTarget  = sales_volume_target;
+      ChangeRateDate     = change_rate_date;
+      Fax                = fax;
+      Phone              = phone;
+      Email              = email;
+      Url                = url;
+      Currency           = currency;
+      CurrencyTarget     = currency_target;
+      Language           = language;
+      Weblogin           = weblogin;
+      Webpw              = webpw;
+      Memo               = memo;
+      CreatedBy          = created_by;
+      CreatedAt          = created_at;
+      LocalLastChangedBy = local_last_changed_by;
+      LocalLastChangedAt = local_last_changed_at;
+      LastChangedAt      = last_changed_at;
+    }
+}
+
+
+define behavior for ZCS08R_CONTACTS
+persistent table zcs08_contacts
+draft table zcs08_d_cont
+late numbering
+lock dependent by _Customer
+authorization dependent by _Customer
+etag dependent by _Customer
+{
+  update;
+  delete;
+
+  field ( readonly ) Customerid, Contactid;
+
+  association _Customer { with draft; }
+
+  mapping for zcs08_contacts
+    {
+      Customerid   = customerid;
+      Contactid    = contactid;
+      ContactType  = contact_type;
+      ContactValue = contact_value;
+    }
+}
+
+
+define behavior for ZCS08R_CUSTORDERS
+persistent table zcs08_custorders
+draft table zcs08_d_ord
+late numbering
+lock dependent by _Customer
+authorization dependent by _Customer
+etag master LocalLastChangedAt
+{
+  update;
+  delete;
+
+  field ( readonly ) Customerid, Orderid;
+  field ( readonly )
+  CreatedBy,
+  CreatedAt,
+  LocalLastChangedBy,
+  LocalLastChangedAt,
+  LastChangedAt;
+
+  association _Customer { with draft; }
+  association _Items { create; with draft; }
+
+
+  mapping for zcs08_custorders
+    {
+      Customerid         = customerid;
+      Orderid            = orderid;
+      OrderDate          = order_date;
+      OrderTotal         = order_total;
+      Discount           = discount;
+      Info               = info;
+      Status             = status;
+      Currency           = currency;
+      CreatedBy          = created_by;
+      CreatedAt          = created_at;
+      LocalLastChangedBy = local_last_changed_by;
+      LocalLastChangedAt = local_last_changed_at;
+      LastChangedAt      = last_changed_at;
+    }
+}
+
+define behavior for ZCS08R_ORDERITEMS
+persistent table zcs08_orderitems
+draft table zcs08_d_item
+late numbering
+lock dependent by _Customer
+authorization dependent by _Customer
+etag master LocalLastChangedAt
+{
+  update;
+  delete;
+
+  field ( readonly ) Customerid, Orderid, Orderitem;
+  field ( readonly )
+  CreatedBy,
+  CreatedAt,
+  LocalLastChangedBy,
+  LocalLastChangedAt,
+  LastChangedAt;
+
+
+  association _Customer { with draft; }
+  association _Order { with draft; }
+
+  mapping for zcs08_orderitems
+    {
+      Customerid         = customerid;
+      Orderid            = orderid;
+      Orderitem          = orderitem;
+      Itemid             = itemid;
+      Itemdescription    = itemdescription;
+      Quantity           = quantity;
+      Unit               = unit;
+      Price              = price;
+      ItemTotal          = item_total;
+      Currency           = currency;
+      Info               = info;
+      CreatedBy          = created_by;
+      CreatedAt          = created_at;
+      LocalLastChangedBy = local_last_changed_by;
+      LocalLastChangedAt = local_last_changed_at;
+      LastChangedAt      = last_changed_at;
+    }
+}

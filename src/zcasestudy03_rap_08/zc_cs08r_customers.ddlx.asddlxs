@@ -1,0 +1,390 @@
+@Metadata.layer: #CORE
+@UI.headerInfo.title.type: #STANDARD
+@UI.headerInfo.title.value: 'Customerid'
+@UI.headerInfo.description.type: #STANDARD
+@UI.headerInfo.description.value: 'Customerid'
+annotate view ZC_CS08R_CUSTOMERS with
+{
+  @UI.facet: [ {
+    label: 'Allgemeine Informationen', 
+    id: 'GeneralInfo', 
+    purpose: #STANDARD, 
+    position: 10 , 
+    type: #IDENTIFICATION_REFERENCE
+  }, 
+  {
+    label: 'Kontakte', 
+    id: 'Items', 
+    purpose: #STANDARD, 
+    position: 11 , 
+    type: #LINEITEM_REFERENCE, 
+    targetElement: '_Contacts'
+  }, 
+  {
+    label: 'Bestellungen', 
+    id: 'Items2', 
+    purpose: #STANDARD, 
+    position: 12 , 
+    type: #LINEITEM_REFERENCE, 
+    targetElement: '_Orders'
+  } ]
+  @UI.identification: [ {
+    position: 10 
+  } ]
+  @UI.lineItem: [ {
+    position: 10 
+  } ]
+  @UI.selectionField: [ {
+    position: 10 
+  } ]
+  Customerid;
+  
+  @EndUserText.label: 'Salutation'
+  @UI.identification: [ {
+    position: 20 , 
+    label: 'Salutation'
+  } ]
+  @UI.lineItem: [ {
+    position: 20 , 
+    label: 'Salutation'
+  } ]
+  @UI.selectionField: [ {
+    position: 20 
+  } ]
+  Salutation;
+  
+  @EndUserText.label: 'LastName'
+  @UI.identification: [ {
+    position: 30 , 
+    label: 'LastName'
+  } ]
+  @UI.lineItem: [ {
+    position: 30 , 
+    label: 'LastName'
+  } ]
+  @UI.selectionField: [ {
+    position: 30 
+  } ]
+  LastName;
+  
+  @EndUserText.label: 'FirstName'
+  @UI.identification: [ {
+    position: 40 , 
+    label: 'FirstName'
+  } ]
+  @UI.lineItem: [ {
+    position: 40 , 
+    label: 'FirstName'
+  } ]
+  @UI.selectionField: [ {
+    position: 40 
+  } ]
+  FirstName;
+  
+  @EndUserText.label: 'Company'
+  @UI.identification: [ {
+    position: 50 , 
+    label: 'Company'
+  } ]
+  @UI.lineItem: [ {
+    position: 50 , 
+    label: 'Company'
+  } ]
+  @UI.selectionField: [ {
+    position: 50 
+  } ]
+  Company;
+  
+  @EndUserText.label: 'Street'
+  @UI.identification: [ {
+    position: 60 , 
+    label: 'Street'
+  } ]
+  @UI.lineItem: [ {
+    position: 60 , 
+    label: 'Street'
+  } ]
+  @UI.selectionField: [ {
+    position: 60 
+  } ]
+  Street;
+  
+  @EndUserText.label: 'City'
+  @UI.identification: [ {
+    position: 70 , 
+    label: 'City'
+  } ]
+  @UI.lineItem: [ {
+    position: 70 , 
+    label: 'City'
+  } ]
+  @UI.selectionField: [ {
+    position: 70 
+  } ]
+  City;
+  
+  @EndUserText.label: 'Country'
+  @UI.identification: [ {
+    position: 80 , 
+    label: 'Country'
+  } ]
+  @UI.lineItem: [ {
+    position: 80 , 
+    label: 'Country'
+  } ]
+  @UI.selectionField: [ {
+    position: 80 
+  } ]
+  Country;
+  
+  @EndUserText.label: 'Postcode'
+  @UI.identification: [ {
+    position: 90 , 
+    label: 'Postcode'
+  } ]
+  @UI.lineItem: [ {
+    position: 90 , 
+    label: 'Postcode'
+  } ]
+  @UI.selectionField: [ {
+    position: 90 
+  } ]
+  Postcode;
+  
+  @EndUserText.label: 'AccLock'
+  @UI.identification: [ {
+    position: 100 , 
+    label: 'AccLock'
+  } ]
+  @UI.lineItem: [ {
+    position: 100 , 
+    label: 'AccLock'
+  } ]
+  @UI.selectionField: [ {
+    position: 100 
+  } ]
+  AccLock;
+  
+  @EndUserText.label: 'LastDate'
+  @UI.identification: [ {
+    position: 110 , 
+    label: 'LastDate'
+  } ]
+  @UI.lineItem: [ {
+    position: 110 , 
+    label: 'LastDate'
+  } ]
+  @UI.selectionField: [ {
+    position: 110 
+  } ]
+  LastDate;
+  
+  @EndUserText.label: 'SalesVolume'
+  @UI.identification: [ {
+    position: 120 , 
+    label: 'SalesVolume'
+  } ]
+  @UI.lineItem: [ {
+    position: 120 , 
+    label: 'SalesVolume'
+  } ]
+  @UI.selectionField: [ {
+    position: 120 
+  } ]
+  SalesVolume;
+  
+  @EndUserText.label: 'SalesVolumeTarget'
+  @UI.identification: [ {
+    position: 130 , 
+    label: 'SalesVolumeTarget'
+  } ]
+  @UI.lineItem: [ {
+    position: 130 , 
+    label: 'SalesVolumeTarget'
+  } ]
+  @UI.selectionField: [ {
+    position: 130 
+  } ]
+  SalesVolumeTarget;
+  
+  @EndUserText.label: 'ChangeRateDate'
+  @UI.identification: [ {
+    position: 140 , 
+    label: 'ChangeRateDate'
+  } ]
+  @UI.lineItem: [ {
+    position: 140 , 
+    label: 'ChangeRateDate'
+  } ]
+  @UI.selectionField: [ {
+    position: 140 
+  } ]
+  ChangeRateDate;
+  
+  @EndUserText.label: 'Fax'
+  @UI.identification: [ {
+    position: 150 , 
+    label: 'Fax'
+  } ]
+  @UI.lineItem: [ {
+    position: 150 , 
+    label: 'Fax'
+  } ]
+  @UI.selectionField: [ {
+    position: 150 
+  } ]
+  Fax;
+  
+  @EndUserText.label: 'Phone'
+  @UI.identification: [ {
+    position: 160 , 
+    label: 'Phone'
+  } ]
+  @UI.lineItem: [ {
+    position: 160 , 
+    label: 'Phone'
+  } ]
+  @UI.selectionField: [ {
+    position: 160 
+  } ]
+  Phone;
+  
+  @EndUserText.label: 'Email'
+  @UI.identification: [ {
+    position: 170 , 
+    label: 'Email'
+  } ]
+  @UI.lineItem: [ {
+    position: 170 , 
+    label: 'Email'
+  } ]
+  @UI.selectionField: [ {
+    position: 170 
+  } ]
+  Email;
+  
+  @EndUserText.label: 'Url'
+  @UI.identification: [ {
+    position: 180 , 
+    label: 'Url'
+  } ]
+  @UI.lineItem: [ {
+    position: 180 , 
+    label: 'Url'
+  } ]
+  @UI.selectionField: [ {
+    position: 180 
+  } ]
+  Url;
+  
+  @EndUserText.label: 'Language'
+  @UI.identification: [ {
+    position: 190 , 
+    label: 'Language'
+  } ]
+  @UI.lineItem: [ {
+    position: 190 , 
+    label: 'Language'
+  } ]
+  @UI.selectionField: [ {
+    position: 190 
+  } ]
+  Language;
+  
+  @EndUserText.label: 'Weblogin'
+  @UI.identification: [ {
+    position: 200 , 
+    label: 'Weblogin'
+  } ]
+  @UI.lineItem: [ {
+    position: 200 , 
+    label: 'Weblogin'
+  } ]
+  @UI.selectionField: [ {
+    position: 200 
+  } ]
+  Weblogin;
+  
+  @EndUserText.label: 'Webpw'
+  @UI.identification: [ {
+    position: 210 , 
+    label: 'Webpw'
+  } ]
+  @UI.lineItem: [ {
+    position: 210 , 
+    label: 'Webpw'
+  } ]
+  @UI.selectionField: [ {
+    position: 210 
+  } ]
+  Webpw;
+  
+  @EndUserText.label: 'Memo'
+  @UI.identification: [ {
+    position: 220 , 
+    label: 'Memo'
+  } ]
+  @UI.lineItem: [ {
+    position: 220 , 
+    label: 'Memo'
+  } ]
+  @UI.selectionField: [ {
+    position: 220 
+  } ]
+  Memo;
+  
+  @UI.identification: [ {
+    position: 230 
+  } ]
+  @UI.lineItem: [ {
+    position: 230 
+  } ]
+  @UI.selectionField: [ {
+    position: 230 
+  } ]
+  CreatedBy;
+  
+  @UI.identification: [ {
+    position: 240 
+  } ]
+  @UI.lineItem: [ {
+    position: 240 
+  } ]
+  @UI.selectionField: [ {
+    position: 240 
+  } ]
+  CreatedAt;
+  
+  @UI.identification: [ {
+    position: 250 
+  } ]
+  @UI.lineItem: [ {
+    position: 250 
+  } ]
+  @UI.selectionField: [ {
+    position: 250 
+  } ]
+  LocalLastChangedBy;
+  
+  @UI.identification: [ {
+    position: 260 
+  } ]
+  @UI.lineItem: [ {
+    position: 260 
+  } ]
+  @UI.selectionField: [ {
+    position: 260 
+  } ]
+  LocalLastChangedAt;
+  
+  @UI.identification: [ {
+    position: 270 
+  } ]
+  @UI.lineItem: [ {
+    position: 270 
+  } ]
+  @UI.selectionField: [ {
+    position: 270 
+  } ]
+  LastChangedAt;
+}

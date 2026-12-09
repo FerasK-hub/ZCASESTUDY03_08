@@ -1,0 +1,67 @@
+@Metadata.layer: #CORE
+@UI.headerInfo.title.type: #STANDARD
+@UI.headerInfo.title.value: 'Customerid'
+@UI.headerInfo.description.type: #STANDARD
+@UI.headerInfo.description.value: 'Customerid'
+annotate view ZC_CS08R_CONTACTS with
+{
+  @UI.facet: [ {
+    label: 'Allgemeine Informationen', 
+    id: 'GeneralInfo', 
+    purpose: #STANDARD, 
+    position: 10 , 
+    type: #IDENTIFICATION_REFERENCE
+  } ]
+  @UI.identification: [ {
+    position: 10 
+  } ]
+  @UI.lineItem: [ {
+    position: 10 
+  } ]
+  @UI.selectionField: [ {
+    position: 10 
+  } ]
+  Customerid;
+  
+  @EndUserText.label: 'Contactid'
+  @UI.identification: [ {
+    position: 20 , 
+    label: 'Contactid'
+  } ]
+  @UI.lineItem: [ {
+    position: 20 , 
+    label: 'Contactid'
+  } ]
+  @UI.selectionField: [ {
+    position: 20 
+  } ]
+  Contactid;
+  
+  @EndUserText.label: 'ContactType'
+  @UI.identification: [ {
+    position: 30 , 
+    label: 'ContactType'
+  } ]
+  @UI.lineItem: [ {
+    position: 30 , 
+    label: 'ContactType'
+  } ]
+  @UI.selectionField: [ {
+    position: 30 
+  } ]
+  ContactType;
+  
+  @EndUserText.label: 'ContactValue'
+  @UI.identification: [ {
+    position: 40 , 
+    label: 'ContactValue'
+  } ]
+  @UI.lineItem: [ {
+    position: 40 , 
+    label: 'ContactValue'
+  } ]
+  @UI.selectionField: [ {
+    position: 40 
+  } ]
+  ContactValue;
+}
