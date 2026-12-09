@@ -6,9 +6,11 @@
     name: 'ZC_CS08R_CUSTOMERS'
   }
 }
-define service ZUI_ZCS08R_CUSTOMERS_O4 provider contracts odata_v4_ui {
+define service ZUI_ZCS08R_CUSTOMERS_O4
+  provider contracts odata_v4_ui {
   expose ZC_CS08R_CUSTOMERS;
   expose ZC_CS08R_CONTACTS;
   expose ZC_CS08R_CUSTORDERS;
   expose ZC_CS08R_ORDERITEMS;
+  expose ZCS08VH_POSTCODE;
 }

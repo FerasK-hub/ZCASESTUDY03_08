@@ -17,6 +17,8 @@ etag master LocalLastChangedAt
 
   field ( readonly ) Customerid;
   field ( readonly )
+  Country,
+  City,
   CreatedBy,
   CreatedAt,
   LocalLastChangedBy,
@@ -30,7 +32,43 @@ etag master LocalLastChangedAt
   draft action Activate optimized;
   draft action Discard;
   draft action Resume;
-  draft determine action Prepare;
+  draft determine action Prepare
+  {
+    determination setCityOnSave;
+    validation validateEmail;
+  }
+
+  validation validateEmail on save
+  {
+    create;
+    update;
+    field Email;
+  }
+
+  determine action ( authorization : update ) checkEmail
+  {
+    validation validateEmail;
+  }
+
+  side effects
+  {
+    field Country affects field City;
+    field Postcode affects field City;
+    determine action checkEmail
+    executed on field Email affects messages;
+  }
+
+  determination setCityOnModify on modify
+  {
+    create;
+    field Country, Postcode;
+  }
+
+  determination setCityOnSave on save
+  {
+    create;
+    update;
+  }
 
 
   mapping for zcs08_customers

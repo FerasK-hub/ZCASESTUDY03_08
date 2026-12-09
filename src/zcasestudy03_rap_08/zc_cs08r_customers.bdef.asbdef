@@ -30,6 +30,9 @@ use etag
   use association _CONTACTS { create; with draft; }
   use association _ORDERS { create; with draft; }
 
+  use action checkEmail;
+
+
 }
 
 define behavior for ZC_CS08R_CUSTORDERS alias ZcCs08rCustorders

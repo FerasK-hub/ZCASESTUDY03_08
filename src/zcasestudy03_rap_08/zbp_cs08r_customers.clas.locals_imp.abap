@@ -1,3 +1,5 @@
+" Nummerierung, E-Mail-Validierung und Ortsbestimmung mit Side Effects.
+
 
 CLASS lcx_cs08_rap_numbering DEFINITION
   INHERITING FROM cx_no_check
@@ -24,6 +26,24 @@ CLASS lhc_zcs08r_customers DEFINITION
   INHERITING FROM cl_abap_behavior_handler.
 
   PRIVATE SECTION.
+
+    TYPES tt_customer_keys TYPE TABLE FOR READ IMPORT zcs08r_customers.
+    TYPES tt_customer_messages TYPE TABLE FOR REPORTED EARLY zcs08r_customers.
+
+    METHODS setCityOnModify FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR zcs08r_customers~setCityOnModify.
+
+    METHODS setCityOnSave FOR DETERMINE ON SAVE
+      IMPORTING keys FOR zcs08r_customers~setCityOnSave.
+
+    METHODS completeCity
+      IMPORTING
+                it_keys            TYPE tt_customer_keys
+                iv_report_unknown  TYPE abap_bool
+      RETURNING VALUE(rt_messages) TYPE tt_customer_messages.
+
+    METHODS validateEmail FOR VALIDATE ON SAVE
+      IMPORTING keys FOR zcs08r_customers~validateEmail.
     METHODS get_instance_authorizations FOR INSTANCE AUTHORIZATION
       keys REQUEST requested_authorizations
       FOR zcs08r_customers RESULT result.
@@ -34,6 +54,119 @@ CLASS lhc_zcs08r_customers DEFINITION
 ENDCLASS.
 
 CLASS lhc_zcs08r_customers IMPLEMENTATION.
+
+  METHOD setCityOnModify.
+    DATA(lt_messages) = completeCity(
+      it_keys = CORRESPONDING #( keys )
+      iv_report_unknown = abap_true ).
+    reported-zcs08r_customers = CORRESPONDING #(
+      BASE ( reported-zcs08r_customers )
+      lt_messages ).
+  ENDMETHOD.
+
+  METHOD setCityOnSave.
+    DATA(lt_messages) = completeCity(
+      it_keys = CORRESPONDING #( keys )
+      iv_report_unknown = abap_false ).
+    reported-zcs08r_customers = CORRESPONDING #(
+      BASE ( reported-zcs08r_customers )
+      lt_messages ).
+  ENDMETHOD.
+
+  METHOD completeCity.
+    READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+      ENTITY zcs08r_customers
+        FIELDS ( Country Postcode City )
+        WITH CORRESPONDING #( it_keys )
+        RESULT DATA(lt_customers).
+
+    DATA lt_updates TYPE TABLE FOR UPDATE zcs08r_customers.
+
+    LOOP AT lt_customers INTO DATA(ls_customer).
+      IF ls_customer-Postcode IS INITIAL.
+        CONTINUE.
+      ENDIF.
+
+      DATA(lv_city) = zcl_cs08_postcode=>get_city(
+        iv_country = ls_customer-Country
+        iv_postcode = ls_customer-Postcode ).
+
+      IF lv_city IS INITIAL.
+        " Unbekannte Zuordnung: manuellen Ort nicht loeschen/erraten.
+        IF iv_report_unknown = abap_true.
+          APPEND VALUE #(
+            %tky = ls_customer-%tky
+            %element-Postcode = if_abap_behv=>mk-on
+            %msg = new_message_with_text(
+              severity = if_abap_behv_message=>severity-warning
+              text = 'Für Land und Postleitzahl ist kein Ort hinterlegt. Bitte prüfen Sie den Ort.' )
+          ) TO rt_messages.
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+
+      " Nur wirkliche Aenderungen schreiben, damit die Ableitung konvergiert.
+      IF ls_customer-City <> lv_city.
+        APPEND VALUE #(
+          %tky = ls_customer-%tky
+          City = lv_city
+        ) TO lt_updates.
+      ENDIF.
+    ENDLOOP.
+
+    IF lt_updates IS NOT INITIAL.
+      MODIFY ENTITIES OF zcs08r_customers IN LOCAL MODE
+        ENTITY zcs08r_customers
+          UPDATE FIELDS ( City )
+          WITH lt_updates
+          REPORTED DATA(ls_update_messages).
+      APPEND LINES OF ls_update_messages-zcs08r_customers TO rt_messages.
+    ENDIF.
+  ENDMETHOD.
+
+
+  METHOD validateEmail.
+    READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+      ENTITY zcs08r_customers
+        FIELDS ( Email )
+        WITH CORRESPONDING #( keys )
+        RESULT DATA(lt_customers).
+
+    " Nur die vorhandene reine Pruefmethode verwenden, keinen Import starten.
+    DATA(lo_import) = NEW zcl_cs08_import( ).
+
+    LOOP AT lt_customers INTO DATA(ls_customer).
+      " Bisherige Meldung dieses Pruefbereichs fuer die Instanz entfernen.
+      " Ist die neue Eingabe gueltig/leer, wird keine neue Fehlermeldung gesetzt.
+      APPEND VALUE #(
+        %tky        = ls_customer-%tky
+        %state_area = 'VALIDATE_EMAIL'
+      ) TO reported-zcs08r_customers.
+
+      " E-Mail ist optional. Ein eingegebener Wert muss jedoch gueltig sein.
+      IF ls_customer-Email IS INITIAL.
+        CONTINUE.
+      ENDIF.
+
+      IF lo_import->is_valid_email(
+           iv_email = CONV string( ls_customer-Email ) ) = abap_false.
+
+        APPEND VALUE #(
+          %tky = ls_customer-%tky
+        ) TO failed-zcs08r_customers.
+
+        APPEND VALUE #(
+          %tky           = ls_customer-%tky
+          %state_area    = 'VALIDATE_EMAIL'
+          %element-Email = if_abap_behv=>mk-on
+          %msg           = new_message_with_text(
+            severity = if_abap_behv_message=>severity-error
+            text     = 'Bitte geben Sie eine gültige E-Mail-Adresse ein, zum Beispiel name@firma.de.' )
+        ) TO reported-zcs08r_customers.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+
 
   METHOD get_instance_authorizations.
     " Vorlaeufige Testfreigabe fuer die Fallstudie, noch keine fachliche

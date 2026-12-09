@@ -1,94 +1,107 @@
 @Metadata.allowExtensions: true
 @Metadata.ignorePropagatedAnnotations: true
-@Endusertext: {
-  Label: 'Kunden mit Kontakten und Bestellungen'
+@EndUserText: {
+  label: 'Kunden mit Kontakten und Bestellungen'
 }
-@Objectmodel: {
-  Supportedcapabilities: [ #UI_PROVIDER_PROJECTION_SOURCE ]
+@ObjectModel: {
+  supportedCapabilities: [ #UI_PROVIDER_PROJECTION_SOURCE ]
 }
 @AccessControl.authorizationCheck: #MANDATORY
 define root view entity ZC_CS08R_CUSTOMERS
-  provider contract TRANSACTIONAL_QUERY
+  provider contract transactional_query
   as projection on ZCS08R_CUSTOMERS
-  association [1..1] to ZCS08R_CUSTOMERS as _BaseEntity on $projection.CUSTOMERID = _BaseEntity.CUSTOMERID
+  association [1..1] to ZCS08R_CUSTOMERS as _BaseEntity on $projection.Customerid = _BaseEntity.Customerid
 {
-  @Endusertext: {
-    Label: 'Kunde', 
-    Quickinfo: 'Datenelement Kunde'
-  }
+      @EndUserText: {
+        label: 'Kunde',
+        quickInfo: 'Datenelement Kunde'
+      }
   key Customerid,
-  Salutation,
-  LastName,
-  FirstName,
-  Company,
-  Street,
-  City,
-  Country,
-  Postcode,
-  AccLock,
-  LastDate,
-  @Semantics: {
-    Amount.Currencycode: 'Currency'
-  }
-  SalesVolume,
-  @Semantics: {
-    Amount.Currencycode: 'CurrencyTarget'
-  }
-  SalesVolumeTarget,
-  ChangeRateDate,
-  Fax,
-  Phone,
-  Email,
-  Url,
-  @Semantics.currencyCode: true
-  Currency,
-  @Semantics.currencyCode: true
-  CurrencyTarget,
-  Language,
-  Weblogin,
-  Webpw,
-  Memo,
-  @Endusertext: {
-    Label: 'Angelegt von', 
-    Quickinfo: 'Angelegt von Benutzer'
-  }
-  @Semantics: {
-    User.Createdby: true
-  }
-  CreatedBy,
-  @Endusertext: {
-    Label: 'Angelegt am', 
-    Quickinfo: 'Anlegedatum/-uhrzeit'
-  }
-  @Semantics: {
-    Systemdatetime.Createdat: true
-  }
-  CreatedAt,
-  @Endusertext: {
-    Label: 'Geändert von (lokal)', 
-    Quickinfo: 'Letzte Änderung der lokalen Instanz durch Benutzer'
-  }
-  @Semantics: {
-    User.Localinstancelastchangedby: true
-  }
-  LocalLastChangedBy,
-  @Endusertext: {
-    Label: 'Geändert am (lokal)', 
-    Quickinfo: 'Datum und Uhrzeit der letzten Änderung der lokalen Instanz'
-  }
-  @Semantics: {
-    Systemdatetime.Localinstancelastchangedat: true
-  }
-  LocalLastChangedAt,
-  @Endusertext: {
-    Label: 'Geändert am', 
-    Quickinfo: 'Datum und Uhrzeit der letzten Änderung'
-  }
-  @Semantics: {
-    Systemdatetime.Lastchangedat: true
-  }
-  LastChangedAt,
-  _Contacts : redirected to composition child ZC_CS08R_CONTACTS,
-  _Orders : redirected to composition child ZC_CS08R_CUSTORDERS,
-  _BaseEntity
+      Salutation,
+      LastName,
+      FirstName,
+      Company,
+      Street,
+      City,
+      Country,
+      @Consumption.valueHelpDefinition: [ {
+        entity: {
+          name: 'ZCS08VH_POSTCODE',
+          element: 'Postcode'
+        },
+        qualifier: 'PostcodeVH',
+        useForValidation: true,
+        additionalBinding: [ {
+          localElement: 'Country',
+          element: 'Country',
+          usage: #RESULT
+        } ]
+      } ]
+      Postcode,
+      AccLock,
+      LastDate,
+      @Semantics: {
+        amount.currencyCode: 'Currency'
+      }
+      SalesVolume,
+      @Semantics: {
+        amount.currencyCode: 'CurrencyTarget'
+      }
+      SalesVolumeTarget,
+      ChangeRateDate,
+      Fax,
+      Phone,
+      Email,
+      Url,
+      @Semantics.currencyCode: true
+      Currency,
+      @Semantics.currencyCode: true
+      CurrencyTarget,
+      Language,
+      Weblogin,
+      Webpw,
+      Memo,
+      @EndUserText: {
+        label: 'Angelegt von',
+        quickInfo: 'Angelegt von Benutzer'
+      }
+      @Semantics: {
+        user.createdBy: true
+      }
+      CreatedBy,
+      @EndUserText: {
+        label: 'Angelegt am',
+        quickInfo: 'Anlegedatum/-uhrzeit'
+      }
+      @Semantics: {
+        systemDateTime.createdAt: true
+      }
+      CreatedAt,
+      @EndUserText: {
+        label: 'Geändert von (lokal)',
+        quickInfo: 'Letzte Änderung der lokalen Instanz durch Benutzer'
+      }
+      @Semantics: {
+        user.localInstanceLastChangedBy: true
+      }
+      LocalLastChangedBy,
+      @EndUserText: {
+        label: 'Geändert am (lokal)',
+        quickInfo: 'Datum und Uhrzeit der letzten Änderung der lokalen Instanz'
+      }
+      @Semantics: {
+        systemDateTime.localInstanceLastChangedAt: true
+      }
+      LocalLastChangedAt,
+      @EndUserText: {
+        label: 'Geändert am',
+        quickInfo: 'Datum und Uhrzeit der letzten Änderung'
+      }
+      @Semantics: {
+        systemDateTime.lastChangedAt: true
+      }
+      LastChangedAt,
+      _Contacts : redirected to composition child ZC_CS08R_CONTACTS,
+      _Orders   : redirected to composition child ZC_CS08R_CUSTORDERS,
+      _BaseEntity
 }
