@@ -6,7 +6,7 @@ CLASS zcl_cs08_import DEFINITION
   PUBLIC SECTION.
     INTERFACES if_oo_adt_classrun.
 
-    CONSTANTS company_max_length TYPE i VALUE 120.
+    CONSTANTS company_max_length TYPE i VALUE 60.
 
     TYPES tt_source TYPE STANDARD TABLE OF ztl_00_casestudy
                     WITH EMPTY KEY.
