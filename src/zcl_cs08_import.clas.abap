@@ -13,18 +13,18 @@ CLASS zcl_cs08_import DEFINITION
 
     TYPES:
       BEGIN OF ty_parsed,
-        source_row TYPE i,
-        raw_line   TYPE string,
-        last_name  TYPE string,
-        first_name TYPE string,
-        company    TYPE string,
-        street     TYPE string,
-        postcode   TYPE string,
-        city       TYPE string,
-        medium     TYPE string,
-        value1     TYPE string,
-        value2     TYPE string,
-        error_text TYPE string,
+        source_row   TYPE i,
+        raw_line     TYPE string,
+        last_name    TYPE string,
+        first_name   TYPE string,
+        company      TYPE string,
+        street       TYPE string,
+        postcode     TYPE string,
+        city         TYPE string,
+        medium       TYPE string,
+        value1       TYPE string,
+        value2       TYPE string,
+        error_text   TYPE string,
         warning_text TYPE string,
       END OF ty_parsed,
       tt_parsed TYPE STANDARD TABLE OF ty_parsed WITH EMPTY KEY.
@@ -86,35 +86,64 @@ CLASS zcl_cs08_import DEFINITION
       RETURNING VALUE(rs_result) TYPE ty_result.
 
     METHODS is_valid_email
-      IMPORTING iv_email         TYPE string
+      IMPORTING iv_email        TYPE string
       RETURNING VALUE(rv_valid) TYPE abap_bool.
 
     METHODS build_log_rows
-      IMPORTING it_issues        TYPE tt_issues
-                iv_run_uuid      TYPE zcs08_importlog-run_uuid
+      IMPORTING it_issues     TYPE tt_issues
+                iv_run_uuid   TYPE zcs08_importlog-run_uuid
       RETURNING VALUE(rt_log) TYPE tt_log.
 
     " Inserts only. The caller owns COMMIT WORK / ROLLBACK WORK.
     METHODS persist_issues
-      IMPORTING it_issues        TYPE tt_issues
+      IMPORTING it_issues          TYPE tt_issues
       RETURNING VALUE(rv_run_uuid) TYPE zcs08_importlog-run_uuid
-      RAISING zcx_cs08_import.
+      RAISING   zcx_cs08_import.
+
+    TYPES tt_messages TYPE STANDARD TABLE OF string WITH EMPTY KEY.
+    TYPES:
+      BEGIN OF ty_assignment,
+        group_no   TYPE i,
+        customerid TYPE zcs08_customers-customerid,
+      END OF ty_assignment,
+      tt_assignments TYPE SORTED TABLE OF ty_assignment WITH UNIQUE KEY group_no,
+      BEGIN OF ty_run_summary,
+        source_rows        TYPE i,
+        result             TYPE ty_result,
+        new_customers      TYPE i,
+        existing_customers TYPE i,
+        changed_customers  TYPE i,
+        new_contacts       TYPE i,
+        mapping            TYPE tt_assignments,
+        run_uuid           TYPE zcs08_importlog-run_uuid,
+        totals_read        TYPE abap_bool,
+        total_customers    TYPE i,
+        total_contacts     TYPE i,
+        saved_log_entries  TYPE i,
+        diagnostics        TYPE tt_messages,
+      END OF ty_run_summary.
+
+    " Standalone transaction entry point, shared by F9 and Application Jobs.
+    " Performs COMMIT / ROLLBACK; do not call from a RAP behavior handler.
+    METHODS run_import
+      RETURNING VALUE(rs_run) TYPE ty_run_summary
+      RAISING   zcx_cs08_import.
 
   PRIVATE SECTION.
     METHODS add_issue
-      IMPORTING is_row     TYPE ty_parsed
-                iv_field   TYPE string
-                iv_message TYPE string
+      IMPORTING is_row      TYPE ty_parsed
+                iv_field    TYPE string
+                iv_message  TYPE string
                 iv_severity TYPE c DEFAULT 'E'
-      CHANGING ct_issues   TYPE tt_issues.
+      CHANGING  ct_issues   TYPE tt_issues.
 
     METHODS process_contact
-      IMPORTING is_row       TYPE ty_parsed
-      CHANGING cs_customer   TYPE ty_customer
-               ct_contacts   TYPE tt_contacts
-               ct_seen       TYPE tt_contacts
-               ct_issues     TYPE tt_issues
-               cv_duplicates TYPE i.
+      IMPORTING is_row        TYPE ty_parsed
+      CHANGING  cs_customer   TYPE ty_customer
+                ct_contacts   TYPE tt_contacts
+                ct_seen       TYPE tt_contacts
+                ct_issues     TYPE tt_issues
+                cv_duplicates TYPE i.
 
 ENDCLASS.
 
@@ -122,108 +151,128 @@ ENDCLASS.
 CLASS zcl_cs08_import IMPLEMENTATION.
 
   METHOD if_oo_adt_classrun~main.
-    DATA(lt_source) = read_source( ).
-    DATA(lt_parsed) = parse_source( lt_source ).
-    DATA(ls_result) = process_rows( lt_parsed ).
+    TRY.
+        DATA(ls_run) = run_import( ).
+      CATCH zcx_cs08_import INTO DATA(lx_run).
+        out->write( lx_run->error_text ).
+        RETURN.
+    ENDTRY.
 
-    out->write( |Quellzeilen: { lines( lt_source ) }| ).
-    out->write( |Kunden: { lines( ls_result-customers ) }| ).
-    out->write( |Zusaetzliche Kontakte: { lines( ls_result-contacts ) }| ).
-    out->write( |Identische Kontaktwiederholungen: { ls_result-duplicate_contacts }| ).
-    out->write( |Hinweise / Fehler: { lines( ls_result-issues ) }| ).
+    out->write( |Quellzeilen: { ls_run-source_rows }| ).
+    out->write( |Kunden: { lines( ls_run-result-customers ) }| ).
+    out->write( |Zusaetzliche Kontakte: { lines( ls_run-result-contacts ) }| ).
+    out->write( |Identische Kontaktwiederholungen: { ls_run-result-duplicate_contacts }| ).
+    out->write( |Hinweise / Fehler: { lines( ls_run-result-issues ) }| ).
     out->write( 'GROUP_NO ist nur eine interne Zuordnung, keine Kundennummer.' ).
 
     DATA(lt_customers) = VALUE tt_customers(
-      FOR ls_customer IN ls_result-customers FROM 1 TO 20 ( ls_customer ) ).
+      FOR ls_customer IN ls_run-result-customers FROM 1 TO 20 ( ls_customer ) ).
     DATA(lt_contacts) = VALUE tt_contacts(
-      FOR ls_contact IN ls_result-contacts FROM 1 TO 20 ( ls_contact ) ).
+      FOR ls_contact IN ls_run-result-contacts FROM 1 TO 20 ( ls_contact ) ).
     DATA(lt_issues) = VALUE tt_issues(
-      FOR ls_issue IN ls_result-issues FROM 1 TO 20 ( ls_issue ) ).
-
+      FOR ls_issue IN ls_run-result-issues FROM 1 TO 20 ( ls_issue ) ).
     out->write( data = lt_customers name = 'Kunden - erste 20' ).
     out->write( data = lt_contacts name = 'Zusatzkontakte - erste 20' ).
     out->write( data = lt_issues name = 'Hinweise / Fehler - erste 20' ).
+    out->write( |Neue Kunden gespeichert: { ls_run-new_customers }| ).
+    out->write( |Bestehende Kunden erkannt: { ls_run-existing_customers }| ).
+    out->write( |Bestehende Kunden ergaenzt: { ls_run-changed_customers }| ).
+    out->write( |Neue Zusatzkontakte gespeichert: { ls_run-new_contacts }| ).
+    out->write( data = ls_run-mapping name = 'Gruppe -> echte Kundennummer' ).
+    IF ls_run-totals_read = abap_true.
+      out->write( |Gesamtbestand Kunden: { ls_run-total_customers }| ).
+      out->write( |Gesamtbestand Zusatzkontakte: { ls_run-total_contacts }| ).
+      out->write( |Protokolleintraege dieses Laufs: { ls_run-saved_log_entries }| ).
+    ENDIF.
+    IF ls_run-run_uuid IS NOT INITIAL.
+      out->write( data = ls_run-run_uuid name = 'RUN_UUID' ).
+    ENDIF.
+    LOOP AT ls_run-diagnostics INTO DATA(lv_diagnostic).
+      out->write( lv_diagnostic ).
+    ENDLOOP.
+  ENDMETHOD.
 
+
+  METHOD run_import.
     DATA lo_lock TYPE REF TO if_abap_lock_object.
     DATA lv_locked TYPE abap_bool.
     DATA lv_committed TYPE abap_bool.
     DATA lv_failure TYPE string.
-    DATA lv_run_uuid TYPE zcs08_importlog-run_uuid.
+    DATA lo_cause TYPE REF TO cx_root.
     DATA ls_plan TYPE zcl_cs08_customer_store=>ty_plan.
 
     TRY.
-        " Generic exclusive lock: one cooperating importer per client.
-        " CLIENT is supplied by the lock API, not passed explicitly.
+        DATA(lt_source) = read_source( ).
+        rs_run-source_rows = lines( lt_source ).
+        DATA(lt_parsed) = parse_source( lt_source ).
+        rs_run-result = process_rows( lt_parsed ).
+
         lo_lock = cl_abap_lock_object_factory=>get_instance( 'EZCS08_IMP' ).
         lo_lock->enqueue( ).
         lv_locked = abap_true.
 
         DATA(lo_store) = NEW zcl_cs08_customer_store( ).
-        ls_plan = lo_store->save( ls_result ).
-        APPEND LINES OF ls_plan-issues TO ls_result-issues.
-        IF ls_result-issues IS NOT INITIAL.
-          lv_run_uuid = persist_issues( ls_result-issues ).
+        ls_plan = lo_store->save( rs_run-result ).
+        APPEND LINES OF ls_plan-issues TO rs_run-result-issues.
+        IF rs_run-result-issues IS NOT INITIAL.
+          rs_run-run_uuid = persist_issues( rs_run-result-issues ).
         ENDIF.
-
-        " Customers, contacts and their protocol form one transaction.
         COMMIT WORK.
         lv_committed = abap_true.
       CATCH zcx_cs08_import INTO DATA(lx_store).
         lv_failure = lx_store->error_text.
+        lo_cause = lx_store.
         ROLLBACK WORK.
       CATCH cx_root INTO DATA(lx_other).
         lv_failure = lx_other->get_text( ).
+        lo_cause = lx_other.
         ROLLBACK WORK.
     ENDTRY.
 
-    " Release only this import lock. A failed verification must never
-    " claim that already committed customer data has been rolled back.
     IF lv_locked = abap_true.
       TRY.
           lo_lock->dequeue( ).
         CATCH cx_root INTO DATA(lx_unlock).
-          out->write( |Sperrfreigabe pruefen: { lx_unlock->get_text( ) }| ).
+          APPEND |Sperrfreigabe pruefen: { lx_unlock->get_text( ) }|
+            TO rs_run-diagnostics.
       ENDTRY.
     ENDIF.
 
     IF lv_committed = abap_false.
-      out->write( |Keine Kunden-/Kontaktaenderungen gespeichert: { lv_failure }| ).
-      " Save the failure in a separate transaction after rollback.
       APPEND VALUE #( field_name = 'PERSISTENCE' severity = 'E'
-        error_text = lv_failure ) TO ls_result-issues.
+        error_text = lv_failure ) TO rs_run-result-issues.
       TRY.
-          lv_run_uuid = persist_issues( ls_result-issues ).
+          rs_run-run_uuid = persist_issues( rs_run-result-issues ).
           COMMIT WORK.
-          out->write( data = lv_run_uuid name = 'Fehlerprotokoll RUN_UUID' ).
+          lv_failure = |Keine Kunden-/Kontaktaenderungen gespeichert: { lv_failure }. Fehlerprotokoll RUN_UUID: { rs_run-run_uuid }|.
         CATCH zcx_cs08_import INTO DATA(lx_failure_log).
           ROLLBACK WORK.
-          out->write( |Auch Fehlerprotokoll fehlgeschlagen: { lx_failure_log->error_text }| ).
+          lv_failure = |Keine Kunden-/Kontaktaenderungen gespeichert: { lv_failure }. Auch Fehlerprotokoll fehlgeschlagen: { lx_failure_log->error_text }|.
       ENDTRY.
-      RETURN.
+      RAISE EXCEPTION TYPE zcx_cs08_import
+        EXPORTING
+          iv_text  = lv_failure
+          previous = lo_cause.
     ENDIF.
 
-    out->write( |Neue Kunden gespeichert: { lines( ls_plan-new_customers ) }| ).
-    out->write( |Bestehende Kunden erkannt: { ls_plan-existing_customers }| ).
-    out->write( |Bestehende Kunden ergaenzt: { lines( ls_plan-changed_customers ) }| ).
-    out->write( |Neue Zusatzkontakte gespeichert: { lines( ls_plan-new_contacts ) }| ).
-    out->write( data = ls_plan-mapping name = 'Gruppe -> echte Kundennummer' ).
+    rs_run-new_customers = lines( ls_plan-new_customers ).
+    rs_run-existing_customers = ls_plan-existing_customers.
+    rs_run-changed_customers = lines( ls_plan-changed_customers ).
+    rs_run-new_contacts = lines( ls_plan-new_contacts ).
+    rs_run-mapping = CORRESPONDING #( ls_plan-mapping ).
 
+    " Verification runs after commit. Its failure cannot undo saved data.
     TRY.
-        SELECT FROM zcs08_customers FIELDS COUNT( * ) INTO @DATA(lv_customers_saved).
-        SELECT FROM zcs08_contacts FIELDS COUNT( * ) INTO @DATA(lv_contacts_saved).
-        out->write( |Gesamtbestand Kunden: { lv_customers_saved }| ).
-        out->write( |Gesamtbestand Zusatzkontakte: { lv_contacts_saved }| ).
-
-        IF lv_run_uuid IS NOT INITIAL.
+        SELECT FROM zcs08_customers FIELDS COUNT( * ) INTO @rs_run-total_customers.
+        SELECT FROM zcs08_contacts FIELDS COUNT( * ) INTO @rs_run-total_contacts.
+        IF rs_run-run_uuid IS NOT INITIAL.
           SELECT FROM zcs08_importlog FIELDS COUNT( * )
-            WHERE run_uuid = @lv_run_uuid INTO @DATA(lv_logs_saved).
-          out->write( |Protokolleintraege dieses Laufs: { lv_logs_saved }| ).
-          out->write( data = lv_run_uuid name = 'RUN_UUID' ).
-        ELSE.
-          out->write( 'Keine Hinweise oder Fehler in diesem Lauf.' ).
+            WHERE run_uuid = @rs_run-run_uuid INTO @rs_run-saved_log_entries.
         ENDIF.
+        rs_run-totals_read = abap_true.
       CATCH cx_root INTO DATA(lx_check).
-        out->write( |Daten sind gespeichert; Bestandspruefung fehlgeschlagen: { lx_check->get_text( ) }| ).
+        APPEND |Daten sind gespeichert; Bestandspruefung fehlgeschlagen: { lx_check->get_text( ) }|
+          TO rs_run-diagnostics.
     ENDTRY.
   ENDMETHOD.
 
@@ -603,16 +652,19 @@ CLASS zcl_cs08_import IMPLEMENTATION.
         INSERT zcs08_importlog FROM TABLE @lt_log.
         IF sy-subrc <> 0 OR sy-dbcnt <> lines( lt_log ).
           RAISE EXCEPTION TYPE zcx_cs08_import
-            EXPORTING iv_text = 'Protokolleintraege wurden nicht vollstaendig eingefuegt'.
+            EXPORTING
+              iv_text = 'Protokolleintraege wurden nicht vollstaendig eingefuegt'.
         ENDIF.
       CATCH cx_uuid_error INTO DATA(lx_uuid).
         RAISE EXCEPTION TYPE zcx_cs08_import
-          EXPORTING iv_text = |Importlauf-ID konnte nicht erzeugt werden: { lx_uuid->get_text( ) }|
-                    previous = lx_uuid.
+          EXPORTING
+            iv_text  = |Importlauf-ID konnte nicht erzeugt werden: { lx_uuid->get_text( ) }|
+            previous = lx_uuid.
       CATCH cx_sy_open_sql_db INTO DATA(lx_sql).
         RAISE EXCEPTION TYPE zcx_cs08_import
-          EXPORTING iv_text = |Protokoll konnte nicht gespeichert werden: { lx_sql->get_text( ) }|
-                    previous = lx_sql.
+          EXPORTING
+            iv_text  = |Protokoll konnte nicht gespeichert werden: { lx_sql->get_text( ) }|
+            previous = lx_sql.
     ENDTRY.
   ENDMETHOD.
 
