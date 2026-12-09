@@ -1,67 +1,43 @@
 @Metadata.layer: #CORE
+
+@UI.headerInfo.typeName: 'Zusätzlicher Kontakt'
+@UI.headerInfo.typeNamePlural: 'Zusätzliche Kontakte'
 @UI.headerInfo.title.type: #STANDARD
 @UI.headerInfo.title.value: 'Customerid'
 @UI.headerInfo.description.type: #STANDARD
 @UI.headerInfo.description.value: 'Customerid'
+
 annotate view ZC_CS08R_CONTACTS with
 {
-  @UI.facet: [ {
-    label: 'Allgemeine Informationen', 
-    id: 'GeneralInfo', 
-    purpose: #STANDARD, 
-    position: 10 , 
+  @UI.facet: [{
+    label: 'Kontaktinformationen',
+    id: 'GeneralInfo',
+    purpose: #STANDARD,
+    position: 10,
     type: #IDENTIFICATION_REFERENCE
-  } ]
-  @UI.identification: [ {
-    position: 10 
-  } ]
-  @UI.lineItem: [ {
-    position: 10 
-  } ]
-  @UI.selectionField: [ {
-    position: 10 
-  } ]
+  }]
+
+  @EndUserText.label: 'Kundennummer'
+  @UI.identification: [{ position: 10, label: 'Kundennummer' }]
+  @UI.lineItem: [{ position: 10, label: 'Kundennummer' }]
+  @UI.selectionField: [{ position: 10 }]
   Customerid;
-  
-  @EndUserText.label: 'Contactid'
-  @UI.identification: [ {
-    position: 20 , 
-    label: 'Contactid'
-  } ]
-  @UI.lineItem: [ {
-    position: 20 , 
-    label: 'Contactid'
-  } ]
-  @UI.selectionField: [ {
-    position: 20 
-  } ]
+
+  @EndUserText.label: 'Kontaktnummer'
+  @UI.identification: [{ position: 20, label: 'Kontaktnummer' }]
+  @UI.lineItem: [{ position: 20, label: 'Kontaktnummer' }]
+  @UI.selectionField: [{ position: 20 }]
   Contactid;
-  
-  @EndUserText.label: 'ContactType'
-  @UI.identification: [ {
-    position: 30 , 
-    label: 'ContactType'
-  } ]
-  @UI.lineItem: [ {
-    position: 30 , 
-    label: 'ContactType'
-  } ]
-  @UI.selectionField: [ {
-    position: 30 
-  } ]
+
+  @EndUserText.label: 'Kontaktart'
+  @UI.identification: [{ position: 30, label: 'Kontaktart' }]
+  @UI.lineItem: [{ position: 30, label: 'Kontaktart' }]
+  @UI.selectionField: [{ position: 30 }]
   ContactType;
-  
-  @EndUserText.label: 'ContactValue'
-  @UI.identification: [ {
-    position: 40 , 
-    label: 'ContactValue'
-  } ]
-  @UI.lineItem: [ {
-    position: 40 , 
-    label: 'ContactValue'
-  } ]
-  @UI.selectionField: [ {
-    position: 40 
-  } ]
+
+  @EndUserText.label: 'Kontaktangabe'
+  @UI.identification: [{ position: 40, label: 'Kontaktangabe' }]
+  @UI.lineItem: [{ position: 40, label: 'Kontaktangabe' }]
+  @UI.selectionField: [{ position: 40 }]
   ContactValue;
 }
