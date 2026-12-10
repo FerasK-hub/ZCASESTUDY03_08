@@ -15,8 +15,10 @@ etag master LocalLastChangedAt
   update;
   delete;
 
+
   field ( readonly ) Customerid;
   field ( readonly )
+  SalesVolume,
   SalesVolumeTarget,
   Country,
   City,
@@ -40,6 +42,9 @@ etag master LocalLastChangedAt
 
     determination ( always ) calcSalesOnSave;
     validation ( always ) validateConversion;
+
+    determination ( always ) updateSalesFromOrders;
+    validation ( always ) validateOrderSales;
   }
 
   validation validateEmail on save
@@ -134,6 +139,18 @@ etag master LocalLastChangedAt
   {
     determination calcSalesOnSave;
     validation validateConversion;
+  }
+
+  determination updateSalesFromOrders on save
+  {
+    create;
+    update;
+  }
+
+  validation validateOrderSales on save
+  {
+    create;
+    update;
   }
 
   action ( authorization : update ) cancelOrders result [1] $self;

@@ -346,7 +346,11 @@ annotate view ZC_CS08R_CUSTOMERS with
   @EndUserText.label: 'Letzte Gesamtänderung am'
   LastChangedAt;
 
-  @EndUserText.label: 'Umsatzwährung'
+  @EndUserText.label: 'Ausgangswährung'
+  @UI.identification: [{
+    position: 115,
+    label: 'Ausgangswährung'
+  }]
   Currency;
 
   @EndUserText.label:  'Anzahl Bestellungen'

@@ -30,6 +30,11 @@ CLASS lhc_zcs08r_customers DEFINITION
     TYPES tt_customer_keys TYPE TABLE FOR READ IMPORT zcs08r_customers.
     TYPES tt_customer_messages TYPE TABLE FOR REPORTED EARLY zcs08r_customers.
 
+    TYPES tt_order_sales_customers
+    TYPE TABLE FOR READ RESULT zcs08r_customers.
+    TYPES ty_order_sales_customer
+    TYPE LINE OF tt_order_sales_customers.
+
     METHODS setCityOnModify FOR DETERMINE ON MODIFY
       IMPORTING keys FOR zcs08r_customers~setCityOnModify.
 
@@ -66,6 +71,18 @@ CLASS lhc_zcs08r_customers DEFINITION
        keys FOR ACTION zcs08r_customers~cancelOrders RESULT result.
     METHODS showStatistics FOR MODIFY
        keys FOR ACTION zcs08r_customers~showStatistics.
+
+
+    METHODS updateSalesFromOrders FOR DETERMINE ON SAVE
+       keys FOR zcs08r_customers~updateSalesFromOrders.
+
+    METHODS validateOrderSales FOR VALIDATE ON SAVE
+       keys FOR zcs08r_customers~validateOrderSales.
+
+    METHODS getOrderSalesTotal
+      IMPORTING is_customer TYPE ty_order_sales_customer
+      EXPORTING ev_total    TYPE decfloat34
+                ev_error    TYPE string.
 
     METHODS completeSales
       IMPORTING it_keys            TYPE tt_customer_keys
@@ -486,11 +503,149 @@ CLASS lhc_zcs08r_customers IMPLEMENTATION.
   ENDMETHOD.
 
 
+  " Die drei Methoden in IMPLEMENTATION des vorhandenen Kundenhandlers
+  " einfuegen. Bestehende Methoden und Saver nicht ersetzen.
 
+  METHOD updateSalesFromOrders.
 
+    READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+      ENTITY zcs08r_customers
+        FIELDS ( Currency CurrencyTarget ChangeRateDate
+                 SalesVolume SalesVolumeTarget )
+        WITH CORRESPONDING #( keys )
+        RESULT DATA(lt_customers).
 
+    DATA lt_updates TYPE TABLE FOR UPDATE zcs08r_customers.
 
+    LOOP AT lt_customers INTO DATA(ls_customer).
 
+      getOrderSalesTotal(
+        EXPORTING is_customer = ls_customer
+        IMPORTING ev_total = DATA(lv_total)
+                  ev_error = DATA(lv_error) ).
+
+      " Die anschliessende Validierung meldet diesen Fehler und blockiert.
+      IF lv_error IS NOT INITIAL.
+        CONTINUE.
+      ENDIF.
+
+      DATA(lv_sales) = CONV zcs08_customers-sales_volume( lv_total ).
+      DATA(ls_conversion) = zcl_cs08_currency=>convert(
+        iv_amount = lv_sales
+        iv_source = ls_customer-Currency
+        iv_target = ls_customer-CurrencyTarget
+        iv_date   = ls_customer-ChangeRateDate ).
+
+      " validateConversion ist bereits als always-Pruefung in Prepare aktiv.
+      " Bei einem fehlenden Kurs liefert die Konvertierung Betrag 0 und die
+      " bestehende Validierung verhindert die aktive Speicherung.
+      IF ls_customer-SalesVolume = lv_sales
+         AND ls_customer-SalesVolumeTarget = ls_conversion-amount
+         AND ls_customer-ChangeRateDate = ls_conversion-rate_date.
+        CONTINUE.
+      ENDIF.
+
+      APPEND VALUE #(
+        %tky = ls_customer-%tky
+        SalesVolume       = lv_sales
+        SalesVolumeTarget = ls_conversion-amount
+        ChangeRateDate    = ls_conversion-rate_date
+      ) TO lt_updates.
+
+    ENDLOOP.
+
+    IF lt_updates IS NOT INITIAL.
+      MODIFY ENTITIES OF zcs08r_customers IN LOCAL MODE
+        ENTITY zcs08r_customers
+          UPDATE FIELDS ( SalesVolume SalesVolumeTarget ChangeRateDate )
+          WITH lt_updates
+          REPORTED DATA(ls_update_reported).
+
+      reported-zcs08r_customers = CORRESPONDING #(
+        BASE ( reported-zcs08r_customers )
+        ls_update_reported-zcs08r_customers ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD validateOrderSales.
+
+    READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+      ENTITY zcs08r_customers
+        FIELDS ( Currency )
+        WITH CORRESPONDING #( keys )
+        RESULT DATA(lt_customers).
+
+    LOOP AT lt_customers INTO DATA(ls_customer).
+
+      APPEND VALUE #(
+        %tky = ls_customer-%tky
+        %state_area = 'ORDER_SALES'
+      ) TO reported-zcs08r_customers.
+
+      getOrderSalesTotal(
+        EXPORTING is_customer = ls_customer
+        IMPORTING ev_total = DATA(lv_total)
+                  ev_error = DATA(lv_error) ).
+
+      IF lv_error IS NOT INITIAL.
+        APPEND VALUE #( %tky = ls_customer-%tky )
+          TO failed-zcs08r_customers.
+
+        APPEND VALUE #(
+          %tky = ls_customer-%tky
+          %state_area = 'ORDER_SALES'
+          %element-Currency = if_abap_behv=>mk-on
+          %msg = new_message_with_text(
+            severity = if_abap_behv_message=>severity-error
+            text = lv_error )
+        ) TO reported-zcs08r_customers.
+      ENDIF.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD getOrderSalesTotal.
+
+    CLEAR ev_total.
+    CLEAR ev_error.
+
+    " EML liest den aktuellen Entwurf einschliesslich ungespeicherter
+    " neuer/geaenderter Bestellungen und beruecksichtigt Loeschungen.
+    READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+      ENTITY zcs08r_customers BY \_Orders
+        FIELDS ( OrderTotal Currency )
+        WITH VALUE #( ( %tky = is_customer-%tky ) )
+        RESULT DATA(lt_orders)
+        FAILED DATA(ls_read_failed).
+
+    IF ls_read_failed IS NOT INITIAL.
+      ev_error = 'Bestellungen konnten nicht gelesen werden.'.
+      RETURN.
+    ENDIF.
+
+    IF lt_orders IS NOT INITIAL AND is_customer-Currency IS INITIAL.
+      ev_error = 'Bitte die Kundenwährung auswählen.'.
+      RETURN.
+    ENDIF.
+
+    LOOP AT lt_orders INTO DATA(ls_order).
+      IF ls_order-Currency IS INITIAL
+         OR ls_order-Currency <> is_customer-Currency.
+        ev_error = 'Bitte Kunden- und Bestellwährung angleichen.'.
+        RETURN.
+      ENDIF.
+      ev_total = ev_total + CONV decfloat34( ls_order-OrderTotal ).
+    ENDLOOP.
+
+    " SalesVolume ist aktuell CURR(10,2). Explizite DB-Feldgrenze;
+    " ein ABAP-Packed-Feld koennte technisch eine weitere Ziffer halten.
+    IF abs( ev_total ) > CONV decfloat34( '99999999.99' ).
+      ev_error = 'Umsatz überschreitet die Feldgröße.'.
+    ENDIF.
+
+  ENDMETHOD.
 
 
 ENDCLASS.
