@@ -39,6 +39,8 @@ use etag
   use action checkConversionDate;
 
   use action cancelOrders;
+
+  use action showStatistics;
 }
 
 define behavior for ZC_CS08R_CUSTORDERS alias ZcCs08rCustorders

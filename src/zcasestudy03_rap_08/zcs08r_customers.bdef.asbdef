@@ -138,6 +138,9 @@ etag master LocalLastChangedAt
 
   action ( authorization : update ) cancelOrders result [1] $self;
 
+  action ( authorization : update ) showStatistics
+    parameter ZA_CS08_STATPARAM;
+
   mapping for zcs08_customers corresponding
     {
       Customerid         = customerid;

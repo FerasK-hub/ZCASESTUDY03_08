@@ -38,6 +38,12 @@ annotate view ZC_CS08R_CUSTOMERS with
     type: #FOR_ACTION,
     dataAction: 'cancelOrders',
     label: 'Alle Bestellungen stornieren'
+  },
+  {
+  position: 16,
+  type: #FOR_ACTION,
+  dataAction: 'showStatistics',
+  label: 'Statistik anzeigen'
   }
   ]
   @UI.lineItem: [ {
@@ -48,6 +54,12 @@ annotate view ZC_CS08R_CUSTOMERS with
     type: #FOR_ACTION,
     dataAction: 'cancelOrders',
     label: 'Alle Bestellungen stornieren'
+  },
+  {
+  position: 16,
+  type: #FOR_ACTION,
+  dataAction: 'showStatistics',
+  label: 'Statistik anzeigen'
   } ]
   @UI.selectionField: [ {
     position: 10

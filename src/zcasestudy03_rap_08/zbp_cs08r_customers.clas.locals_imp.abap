@@ -64,6 +64,8 @@ CLASS lhc_zcs08r_customers DEFINITION
       IMPORTING keys FOR zcs08r_customers~validateConversion.
     METHODS cancelOrders FOR MODIFY
        keys FOR ACTION zcs08r_customers~cancelOrders RESULT result.
+    METHODS showStatistics FOR MODIFY
+       keys FOR ACTION zcs08r_customers~showStatistics.
 
     METHODS completeSales
       IMPORTING it_keys            TYPE tt_customer_keys
@@ -395,6 +397,98 @@ CLASS lhc_zcs08r_customers IMPLEMENTATION.
     ENDLOOP.
 
   ENDMETHOD.
+
+
+
+
+  METHOD showStatistics.
+
+    DATA lo_statistics TYPE REF TO zif_statistics08.
+
+    TRY.
+        lo_statistics = zcl_cs08_statistics_factory=>get_instance( ).
+      CATCH zcx_cs08_statistics INTO DATA(lx_statistics).
+        LOOP AT keys INTO DATA(ls_failed_key).
+          APPEND VALUE #( %tky = ls_failed_key-%tky )
+            TO failed-zcs08r_customers.
+          APPEND VALUE #(
+            %tky = ls_failed_key-%tky
+            %op-%action-showStatistics = if_abap_behv=>mk-on
+            %msg = new_message_with_text(
+              severity = if_abap_behv_message=>severity-error
+              text = lx_statistics->get_text( ) )
+          ) TO reported-zcs08r_customers.
+        ENDLOOP.
+        RETURN.
+    ENDTRY.
+
+    LOOP AT keys INTO DATA(ls_key).
+
+      IF ls_key-Customerid IS INITIAL.
+        APPEND VALUE #( %tky = ls_key-%tky )
+          TO failed-zcs08r_customers.
+        APPEND VALUE #(
+          %tky = ls_key-%tky
+          %op-%action-showStatistics = if_abap_behv=>mk-on
+          %msg = new_message_with_text(
+            severity = if_abap_behv_message=>severity-error
+            text = 'Bitte für die Statistik einen gespeicherten Kunden wählen.' )
+        ) TO reported-zcs08r_customers.
+        CONTINUE.
+      ENDIF.
+
+      IF ls_key-%param-FiscalYear < 1 OR ls_key-%param-FiscalYear > 9999
+         OR ls_key-%param-Currency IS INITIAL
+         OR ls_key-%param-KeyDate IS INITIAL.
+        APPEND VALUE #( %tky = ls_key-%tky )
+          TO failed-zcs08r_customers.
+        APPEND VALUE #(
+          %tky = ls_key-%tky
+          %op-%action-showStatistics = if_abap_behv=>mk-on
+          %msg = new_message_with_text(
+            severity = if_abap_behv_message=>severity-error
+            text = 'Bitte Geschäftsjahr (1–9999), Währung und Stichtag prüfen.' )
+        ) TO reported-zcs08r_customers.
+        CONTINUE.
+      ENDIF.
+
+      DATA(lv_average) = lo_statistics->averageSales(
+        iv_customerid = ls_key-Customerid
+        iv_year = ls_key-%param-FiscalYear
+        iv_currency = ls_key-%param-Currency ).
+
+      DATA(lv_maximum) = lo_statistics->maxSales(
+        iv_customerid = ls_key-Customerid
+        iv_currency = ls_key-%param-Currency ).
+
+      DATA(lv_daily) = lo_statistics->daySales(
+        iv_year = ls_key-%param-FiscalYear
+        iv_currency = ls_key-%param-Currency
+        iv_key_date = ls_key-%param-KeyDate ).
+
+      DATA(lv_newline) = cl_abap_char_utilities=>newline.
+
+      APPEND VALUE #(
+        %tky = ls_key-%tky
+        %op-%action-showStatistics = if_abap_behv=>mk-on
+        %msg = new_message(
+          id = 'ZCS08_STAT'
+          number = '001'
+          severity = if_abap_behv_message=>severity-information
+          v1 = |Kunde { ls_key-Customerid } – GJ { ls_key-%param-FiscalYear } – { ls_key-%param-Currency }|
+          v2 = |{ lv_newline }Durchschnitt: { lv_average DECIMALS = 2 }|
+          v3 = |{ lv_newline }Max. Bestellbetrag: { lv_maximum DECIMALS = 2 }|
+          v4 = |{ lv_newline }Pro Kalendertag (alle Kunden): { lv_daily DECIMALS = 2 }| )
+      ) TO reported-zcs08r_customers.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+
+
+
+
 
 
 
