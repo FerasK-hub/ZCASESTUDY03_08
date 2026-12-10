@@ -62,6 +62,8 @@ CLASS lhc_zcs08r_customers DEFINITION
 
     METHODS validateConversion FOR VALIDATE ON SAVE
       IMPORTING keys FOR zcs08r_customers~validateConversion.
+    METHODS cancelOrders FOR MODIFY
+       keys FOR ACTION zcs08r_customers~cancelOrders RESULT result.
 
     METHODS completeSales
       IMPORTING it_keys            TYPE tt_customer_keys
@@ -306,6 +308,96 @@ CLASS lhc_zcs08r_customers IMPLEMENTATION.
       result-%create = if_abap_behv=>auth-allowed.
     ENDIF.
   ENDMETHOD.
+
+
+
+  METHOD cancelOrders.
+
+    DATA lt_updates TYPE TABLE FOR UPDATE zcs08r_custorders.
+
+    LOOP AT keys INTO DATA(ls_key).
+
+
+      READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+        ENTITY zcs08r_customers BY \_Orders
+          ALL FIELDS WITH VALUE #( ( %tky = ls_key-%tky ) )
+          RESULT DATA(lt_orders)
+          FAILED DATA(ls_read_failed).
+
+      IF ls_read_failed IS NOT INITIAL.
+        APPEND VALUE #( %tky = ls_key-%tky )
+          TO failed-zcs08r_customers.
+        APPEND VALUE #(
+          %tky = ls_key-%tky
+          %msg = new_message_with_text(
+            severity = if_abap_behv_message=>severity-error
+            text = 'Die Bestellungen konnten nicht gelesen werden.' )
+        ) TO reported-zcs08r_customers.
+        CONTINUE.
+      ENDIF.
+
+      CLEAR lt_updates.
+      LOOP AT lt_orders INTO DATA(ls_order) WHERE Status <> 'BS'.
+        APPEND VALUE #(
+          %tky = ls_order-%tky
+          Status = 'BS'
+        ) TO lt_updates.
+      ENDLOOP.
+
+      IF lt_updates IS NOT INITIAL.
+        MODIFY ENTITIES OF zcs08r_customers IN LOCAL MODE
+          ENTITY zcs08r_custorders
+            UPDATE FIELDS ( Status ) WITH lt_updates
+            FAILED DATA(ls_update_failed)
+            REPORTED DATA(ls_update_reported).
+
+        reported-zcs08r_custorders = CORRESPONDING #(
+          BASE ( reported-zcs08r_custorders )
+          ls_update_reported-zcs08r_custorders ).
+
+        IF ls_update_failed IS NOT INITIAL.
+          APPEND VALUE #( %tky = ls_key-%tky )
+            TO failed-zcs08r_customers.
+          APPEND VALUE #(
+            %tky = ls_key-%tky
+            %msg = new_message_with_text(
+              severity = if_abap_behv_message=>severity-error
+              text = 'Die Stornierung konnte nicht vollständig ausgeführt werden.' )
+          ) TO reported-zcs08r_customers.
+          CONTINUE.
+        ENDIF.
+      ENDIF.
+
+      READ ENTITIES OF zcs08r_customers IN LOCAL MODE
+        ENTITY zcs08r_customers
+          ALL FIELDS WITH VALUE #( ( %tky = ls_key-%tky ) )
+          RESULT DATA(lt_customers).
+
+      LOOP AT lt_customers INTO DATA(ls_customer).
+        APPEND VALUE #(
+          %tky = ls_customer-%tky
+          %param = ls_customer
+        ) TO result.
+      ENDLOOP.
+
+      DATA(lv_text) = |Auf Storniert gesetzt: { lines( lt_updates ) }.|.
+      IF ls_key-%is_draft = if_abap_behv=>mk-on.
+        lv_text = lv_text && ` Zum Übernehmen speichern.`.
+      ENDIF.
+
+      APPEND VALUE #(
+        %tky = ls_key-%tky
+        %msg = new_message_with_text(
+          severity = if_abap_behv_message=>severity-success
+          text = lv_text )
+      ) TO reported-zcs08r_customers.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+
+
 
 ENDCLASS.
 

@@ -37,6 +37,8 @@ use etag
   use action checkSourceCurrency;
   use action checkTargetCurrency;
   use action checkConversionDate;
+
+  use action cancelOrders;
 }
 
 define behavior for ZC_CS08R_CUSTORDERS alias ZcCs08rCustorders

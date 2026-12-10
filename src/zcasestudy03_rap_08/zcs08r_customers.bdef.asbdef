@@ -76,6 +76,8 @@ etag master LocalLastChangedAt
     determine action checkConversionDate
     executed on field ChangeRateDate
     affects field SalesVolumeTarget, messages;
+
+    action cancelOrders affects entity _Orders, messages;
   }
 
   determination setCityOnModify on modify
@@ -134,6 +136,7 @@ etag master LocalLastChangedAt
     validation validateConversion;
   }
 
+  action ( authorization : update ) cancelOrders result [1] $self;
 
   mapping for zcs08_customers corresponding
     {
