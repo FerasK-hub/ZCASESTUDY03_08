@@ -1,0 +1,7 @@
+@EndUserText.label: 'CUSTOMERS_ACCESS'
+@MappingRole: true
+define role ZCS08_CUSTOMERS_ACCESS {
+  grant select on ZCS08R_CUSTOMERS
+    where Postcode between '22000' and '22999';
+                        
+}

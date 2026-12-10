@@ -47,9 +47,6 @@ annotate view ZC_CS08R_CUSTOMERS with
     position: 20 ,
     label: 'Anrede'
   } ]
-  @UI.selectionField: [ {
-    position: 20
-  } ]
   Salutation;
 
   @EndUserText.label: 'Nachname'
@@ -57,17 +54,11 @@ annotate view ZC_CS08R_CUSTOMERS with
     position: 30 ,
     label: 'Nachname'
   } ]
-  @UI.selectionField: [ {
-    position: 30
-  } ]
   LastName;
   @EndUserText.label: 'Vorname'
   @UI.identification: [ {
     position: 40 ,
     label: 'Vorname'
-  } ]
-  @UI.selectionField: [ {
-    position: 40
   } ]
   FirstName;
 
@@ -108,9 +99,6 @@ annotate view ZC_CS08R_CUSTOMERS with
     position: 70 ,
     label: 'Ort'
   } ]
-  @UI.selectionField: [ {
-    position: 70
-  } ]
   City;
 
   @EndUserText.label: 'Land'
@@ -121,9 +109,6 @@ annotate view ZC_CS08R_CUSTOMERS with
   @UI.lineItem: [ {
     position: 80 ,
     label: 'Land'
-  } ]
-  @UI.selectionField: [ {
-    position: 80
   } ]
   Country;
   @EndUserText.label: 'Postleitzahl'
@@ -136,7 +121,7 @@ annotate view ZC_CS08R_CUSTOMERS with
     label: 'Postleitzahl'
   } ]
   @UI.selectionField: [ {
-    position: 90
+    position: 31
   } ]
   Postcode;
 
@@ -149,9 +134,6 @@ annotate view ZC_CS08R_CUSTOMERS with
     position: 100 ,
     label: 'Kundensperre'
   } ]
-  @UI.selectionField: [ {
-    position: 100
-  } ]
   AccLock;
   @EndUserText.label: 'Letzte Datenpflege am'
   @UI.identification: [ {
@@ -161,9 +143,6 @@ annotate view ZC_CS08R_CUSTOMERS with
   @UI.lineItem: [ {
     position: 110 ,
     label: 'Letzte Datenpflege am'
-  } ]
-  @UI.selectionField: [ {
-    position: 110
   } ]
   LastDate;
 
@@ -176,9 +155,6 @@ annotate view ZC_CS08R_CUSTOMERS with
     position: 120 ,
     label: 'Gesamtumsatz'
   } ]
-  @UI.selectionField: [ {
-    position: 120
-  } ]
   SalesVolume;
   @EndUserText.label: 'Umsatz in Zielwährung'
   @UI.identification: [ {
@@ -188,9 +164,6 @@ annotate view ZC_CS08R_CUSTOMERS with
   @UI.lineItem: [ {
     position: 130 ,
     label: 'Umsatz in Zielwährung'
-  } ]
-  @UI.selectionField: [ {
-    position: 130
   } ]
   SalesVolumeTarget;
 
@@ -211,9 +184,6 @@ annotate view ZC_CS08R_CUSTOMERS with
     position: 140 ,
     label: 'Wechselkursdatum'
   } ]
-  @UI.selectionField: [ {
-    position: 140
-  } ]
   ChangeRateDate;
 
   @EndUserText.label: 'Faxnummer'
@@ -224,9 +194,6 @@ annotate view ZC_CS08R_CUSTOMERS with
   @UI.lineItem: [ {
     position: 150 ,
     label: 'Faxnummer'
-  } ]
-  @UI.selectionField: [ {
-    position: 150
   } ]
   Fax;
 
@@ -239,9 +206,6 @@ annotate view ZC_CS08R_CUSTOMERS with
     position: 160 ,
     label: 'Telefonnummer'
   } ]
-  @UI.selectionField: [ {
-    position: 160
-  } ]
   Phone;
 
   @EndUserText.label: 'E-Mail-Adresse'
@@ -253,22 +217,20 @@ annotate view ZC_CS08R_CUSTOMERS with
     position: 170 ,
     label: 'E-Mail-Adresse'
   } ]
-  @UI.selectionField: [ {
-    position: 170
-  } ]
   Email;
   @EndUserText.label: 'Internetadresse'
-  @UI.identification: [ {
-    position: 180 ,
-    label: 'Internetadresse'
-  } ]
-  @UI.lineItem: [ {
-    position: 180 ,
-    label: 'Internetadresse'
-  } ]
-  @UI.selectionField: [ {
-    position: 180
-  } ]
+  @UI.identification: [{
+    position: 180,
+    label: 'Internetadresse',
+    type: #WITH_URL,
+    url: 'Url'
+  }]
+  @UI.lineItem: [{
+    position: 180,
+    label: 'Webseite',
+    type: #WITH_URL,
+    url: 'Url'
+  }]
   Url;
 
   @EndUserText.label: 'Sprache'
@@ -279,9 +241,6 @@ annotate view ZC_CS08R_CUSTOMERS with
   @UI.lineItem: [ {
     position: 190 ,
     label: 'Sprache'
-  } ]
-  @UI.selectionField: [ {
-    position: 190
   } ]
   Language;
 
@@ -294,9 +253,6 @@ annotate view ZC_CS08R_CUSTOMERS with
     position: 200 ,
     label: 'Web-Benutzername'
   } ]
-  @UI.selectionField: [ {
-   position: 200
-  } ]
   Weblogin;
 
   @EndUserText.label: 'Web-Passwort'
@@ -307,9 +263,6 @@ annotate view ZC_CS08R_CUSTOMERS with
   @UI.lineItem: [ {
     position: 210 ,
     label: 'Web-Passwort'
-  } ]
-  @UI.selectionField: [ {
-    position: 210
   } ]
   Webpw;
 
@@ -322,9 +275,6 @@ annotate view ZC_CS08R_CUSTOMERS with
     position: 220 ,
     label: 'Bemerkungen'
   } ]
-  @UI.selectionField: [ {
-    position: 220
-  } ]
   Memo;
 
   @UI.identification: [ {
@@ -333,9 +283,6 @@ annotate view ZC_CS08R_CUSTOMERS with
   @UI.lineItem: [ {
    position: 230
   } ]
-  @UI.selectionField: [ {
-    position: 230
-  } ]
   @EndUserText.label: 'Angelegt von'
   CreatedBy;
 
@@ -343,9 +290,6 @@ annotate view ZC_CS08R_CUSTOMERS with
     position: 240
   } ]
   @UI.lineItem: [ {
-    position: 240
-  } ]
-  @UI.selectionField: [ {
     position: 240
   } ]
   @EndUserText.label: 'Angelegt am'
@@ -357,18 +301,12 @@ annotate view ZC_CS08R_CUSTOMERS with
   @UI.lineItem: [ {
     position: 250
   } ]
-  @UI.selectionField: [ {
-    position: 250
-  } ]
   @EndUserText.label: 'Zuletzt geändert von'
   LocalLastChangedBy;
   @UI.identification: [ {
    position: 260
   } ]
   @UI.lineItem: [ {
-    position: 260
-  } ]
-  @UI.selectionField: [ {
     position: 260
   } ]
   @EndUserText.label: 'Zuletzt geändert am'
@@ -380,14 +318,21 @@ annotate view ZC_CS08R_CUSTOMERS with
   @UI.lineItem: [ {
     position: 270
   } ]
-  @UI.selectionField: [ {
-    position: 270
-  } ]
   @EndUserText.label: 'Letzte Gesamtänderung am'
   LastChangedAt;
 
   @EndUserText.label: 'Umsatzwährung'
   Currency;
+
+  @EndUserText.label:  'Anzahl Bestellungen'
+  @UI.identification: [ {
+   position: 277
+  } ]
+  @UI.lineItem: [{
+    position: 56,
+    label: 'Bestellanz.'
+  }]
+  OrderCount;
 
 
 }

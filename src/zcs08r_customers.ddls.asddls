@@ -1,4 +1,4 @@
-@AccessControl.authorizationCheck: #NOT_REQUIRED
+@AccessControl.authorizationCheck: #CHECK
 @EndUserText.label: 'Kunden mit Kontakten und Bestellungen'
 @Metadata.ignorePropagatedAnnotations: true
 @ObjectModel.supportedCapabilities: [#UI_PROVIDER_PROJECTION_SOURCE]

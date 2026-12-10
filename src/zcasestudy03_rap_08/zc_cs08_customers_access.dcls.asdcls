@@ -1,0 +1,8 @@
+@EndUserText.label: 'CUSTOMERS_ACCESS'
+@MappingRole: true
+define role ZC_CS08_CUSTOMERS_ACCESS {
+  grant select on ZC_CS08R_CUSTOMERS
+    where inheriting conditions
+      from entity ZCS08R_CUSTOMERS;
+                        
+}

@@ -15,4 +15,7 @@ define service ZUI_ZCS08R_CUSTOMERS_O4
   expose ZCS08VH_POSTCODE;
   expose I_Currency;
   expose I_UnitOfMeasure;
+  expose ZCS08VH_VIP;
+  expose I_Language;
+  expose ZCS08VH_ORDERSTATUS;
 }

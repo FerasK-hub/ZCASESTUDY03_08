@@ -29,6 +29,14 @@ define view entity ZC_CS08R_CUSTORDERS
       OrderTotal,
       Discount,
       Info,
+      @Consumption.valueHelpDefinition: [{
+      entity: {
+      name: 'ZCS08VH_ORDERSTATUS',
+      element: 'Status'
+      },
+      qualifier: 'OrderStatusVH',
+      useForValidation: true
+      }]
       Status,
       @Semantics.currencyCode: true
       @Consumption.valueHelpDefinition: [ {

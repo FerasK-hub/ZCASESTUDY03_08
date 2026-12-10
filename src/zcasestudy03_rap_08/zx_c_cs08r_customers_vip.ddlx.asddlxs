@@ -1,0 +1,19 @@
+@Metadata.layer: #CORE
+annotate entity ZC_CS08R_CUSTOMERS with
+{
+
+  @EndUserText.label: 'VIP-Kunde'
+  @UI.identification: [{
+    position: 55,
+    label: 'VIP-Kunde'
+  }]
+    @UI.selectionField: [ {
+    position: 30
+  } ]
+  @UI.lineItem: [{
+    position: 55,
+    label: 'VIP-Kunde'
+  }]
+  ZZVip;
+
+}
