@@ -15,6 +15,7 @@ etag master LocalLastChangedAt
   update;
   delete;
 
+  field ( mandatory ) Currency;
 
   field ( readonly ) Customerid;
   field ( readonly )
