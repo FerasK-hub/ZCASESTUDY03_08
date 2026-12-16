@@ -7,38 +7,38 @@ CLASS zcl_cs08_customer_store DEFINITION
     TYPES tt_contact_rows TYPE STANDARD TABLE OF zcs08_contacts WITH EMPTY KEY.
     TYPES:
       BEGIN OF ty_mapping,
-        group_no TYPE i,
+        group_no   TYPE i,
         customerid TYPE zcs08_customers-customerid,
       END OF ty_mapping,
       tt_mapping TYPE SORTED TABLE OF ty_mapping WITH UNIQUE KEY group_no,
       BEGIN OF ty_plan,
-        new_customers TYPE tt_customer_rows,
-        changed_customers TYPE tt_customer_rows,
-        new_contacts TYPE tt_contact_rows,
-        mapping TYPE tt_mapping,
+        new_customers      TYPE tt_customer_rows,
+        changed_customers  TYPE tt_customer_rows,
+        new_contacts       TYPE tt_contact_rows,
+        mapping            TYPE tt_mapping,
         existing_customers TYPE i,
-        issues TYPE zcl_cs08_import=>tt_issues,
+        issues             TYPE zcl_cs08_import=>tt_issues,
       END OF ty_plan.
 
     " Caller must hold EZCS08_IMP until COMMIT WORK / ROLLBACK WORK.
     " This method never commits and never deletes existing data.
     METHODS save
-      IMPORTING is_result TYPE zcl_cs08_import=>ty_result
+      IMPORTING is_result      TYPE zcl_cs08_import=>ty_result
       RETURNING VALUE(rs_plan) TYPE ty_plan
-      RAISING zcx_cs08_import.
+      RAISING   zcx_cs08_import.
 
     " Planning is separate from SQL writes, allowing isolated ABAP Unit tests.
     METHODS build_plan
-      IMPORTING is_result TYPE zcl_cs08_import=>ty_result
-                it_customers TYPE tt_customer_rows
-                it_contacts TYPE tt_contact_rows
+      IMPORTING is_result      TYPE zcl_cs08_import=>ty_result
+                it_customers   TYPE tt_customer_rows
+                it_contacts    TYPE tt_contact_rows
       RETURNING VALUE(rs_plan) TYPE ty_plan
-      RAISING zcx_cs08_import.
+      RAISING   zcx_cs08_import.
 
   PROTECTED SECTION.
     METHODS next_id
       RETURNING VALUE(rv_id) TYPE zcs08_customers-customerid
-      RAISING zcx_cs08_import.
+      RAISING   zcx_cs08_import.
 
   PRIVATE SECTION.
     TYPES tt_customer_index TYPE SORTED TABLE OF zcs08_customers
@@ -60,9 +60,9 @@ CLASS zcl_cs08_customer_store DEFINITION
       RAISING zcx_cs08_import.
 
     METHODS merge_memo
-      IMPORTING iv_memo TYPE string
-      CHANGING cs_customer TYPE zcs08_customers
-               ct_issues TYPE zcl_cs08_import=>tt_issues.
+      IMPORTING iv_memo     TYPE string
+      CHANGING  cs_customer TYPE zcs08_customers
+                ct_issues   TYPE zcl_cs08_import=>tt_issues.
 
 ENDCLASS.
 
@@ -85,7 +85,8 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
     LOOP AT lt_contacts INTO DATA(ls_old_contact).
       IF NOT line_exists( lt_customers[ customerid = ls_old_contact-customerid ] ).
         RAISE EXCEPTION TYPE zcx_cs08_import
-          EXPORTING iv_text = |Bestandskontakt ohne Kunden: { ls_old_contact-customerid }|.
+          EXPORTING
+            iv_text = |Bestandskontakt ohne Kunden: { ls_old_contact-customerid }|.
       ENDIF.
     ENDLOOP.
 
@@ -94,7 +95,8 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
           IF ls_group-group_no <= 0
              OR line_exists( rs_plan-mapping[ group_no = ls_group-group_no ] ).
             RAISE EXCEPTION TYPE zcx_cs08_import
-              EXPORTING iv_text = 'Interne Kundenzuordnung ist ungueltig oder doppelt'.
+              EXPORTING
+                iv_text = 'Interne Kundenzuordnung ist ungueltig oder doppelt'.
           ENDIF.
 
           " Lossless conversion also checks the actual DDIC field lengths.
@@ -123,7 +125,8 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
 
           IF lv_matches > 1.
             RAISE EXCEPTION TYPE zcx_cs08_import
-              EXPORTING iv_text = |Mehrere Bestandskunden mit gleicher Adresse: { ls_group-company }|.
+              EXPORTING
+                iv_text = |Mehrere Bestandskunden mit gleicher Adresse: { ls_group-company }|.
           ENDIF.
 
           IF lv_matches = 0.
@@ -132,13 +135,15 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
             IF ls_customer-customerid IS INITIAL
                OR line_exists( lt_customers[ customerid = ls_customer-customerid ] ).
               RAISE EXCEPTION TYPE zcx_cs08_import
-                EXPORTING iv_text = |Kundennummer ist leer oder bereits belegt: { ls_customer-customerid }|.
+                EXPORTING
+                  iv_text = |Kundennummer ist leer oder bereits belegt: { ls_customer-customerid }|.
             ENDIF.
             INSERT ls_customer-customerid INTO TABLE lt_new_ids.
           ELSE.
             IF ls_customer-customerid IS INITIAL.
               RAISE EXCEPTION TYPE zcx_cs08_import
-                EXPORTING iv_text = 'Bestandskunde ohne gueltige Kundennummer gefunden'.
+                EXPORTING
+                  iv_text = 'Bestandskunde ohne gueltige Kundennummer gefunden'.
             ENDIF.
             IF NOT line_exists( lt_new_ids[ table_line = ls_customer-customerid ] ).
               rs_plan-existing_customers += 1.
@@ -181,7 +186,8 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
             WITH TABLE KEY group_no = ls_extra-group_no.
           IF sy-subrc <> 0.
             RAISE EXCEPTION TYPE zcx_cs08_import
-              EXPORTING iv_text = |Zusatzkontakt ohne Kundenzuordnung: Gruppe { ls_extra-group_no }|.
+              EXPORTING
+                iv_text = |Zusatzkontakt ohne Kundenzuordnung: Gruppe { ls_extra-group_no }|.
           ENDIF.
 
           ls_customer = lt_customers[ customerid = ls_mapping-customerid ].
@@ -211,8 +217,9 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
         RAISE EXCEPTION lx_known.
       CATCH cx_root INTO DATA(lx_plan).
         RAISE EXCEPTION TYPE zcx_cs08_import
-          EXPORTING iv_text = |Speicherplanung fehlgeschlagen: { lx_plan->get_text( ) }|
-                    previous = lx_plan.
+          EXPORTING
+            iv_text  = |Speicherplanung fehlgeschlagen: { lx_plan->get_text( ) }|
+            previous = lx_plan.
     ENDTRY.
   ENDMETHOD.
 
@@ -228,7 +235,8 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
       WHEN 'EMAIL' THEN cs_customer-email ).
     IF iv_type <> 'PHONE' AND iv_type <> 'FAX' AND iv_type <> 'EMAIL'.
       RAISE EXCEPTION TYPE zcx_cs08_import
-        EXPORTING iv_text = |Ungueltige Kontaktart vor Speicherung: { iv_type }|.
+        EXPORTING
+          iv_text = |Ungueltige Kontaktart vor Speicherung: { iv_type }|.
     ENDIF.
     IF lv_main = iv_value.
       RETURN.
@@ -268,14 +276,16 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
     ENDLOOP.
     IF lv_max >= 999999.
       RAISE EXCEPTION TYPE zcx_cs08_import
-        EXPORTING iv_text = |Kontakt-IDs ausgeschoepft fuer Kunde { cs_customer-customerid }|.
+        EXPORTING
+          iv_text = |Kontakt-IDs ausgeschoepft fuer Kunde { cs_customer-customerid }|.
     ENDIF.
 
     ls_contact-contactid = lv_max + 1.
     INSERT ls_contact INTO TABLE ct_contacts.
     IF sy-subrc <> 0.
       RAISE EXCEPTION TYPE zcx_cs08_import
-        EXPORTING iv_text = 'Kontakt-ID ist bereits belegt'.
+        EXPORTING
+          iv_text = 'Kontakt-ID ist bereits belegt'.
     ENDIF.
     APPEND ls_contact TO ct_new_contacts.
   ENDMETHOD.
@@ -298,9 +308,10 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
     IF strlen( lv_merged ) <= 255.
       cs_customer-memo = EXACT #( lv_merged ).
     ELSE.
+      MESSAGE i018(zcs08_implog) WITH cs_customer-customerid INTO DATA(lv_memo_error).
       APPEND VALUE #( company = cs_customer-company field_name = 'MEMO'
         severity = 'E'
-        error_text = |Bestandsmemo und Importmemo ueberschreiten 255 Zeichen fuer Kunde { cs_customer-customerid }; neue ungueltige E-Mails siehe Einzelmeldungen|
+        error_text = lv_memo_error
         ) TO ct_issues.
     ENDIF.
   ENDMETHOD.
@@ -318,7 +329,8 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
           INSERT zcs08_customers FROM TABLE @rs_plan-new_customers.
           IF sy-subrc <> 0 OR sy-dbcnt <> lines( rs_plan-new_customers ).
             RAISE EXCEPTION TYPE zcx_cs08_import
-              EXPORTING iv_text = 'Neue Kunden wurden nicht vollstaendig eingefuegt'.
+              EXPORTING
+                iv_text = 'Neue Kunden wurden nicht vollstaendig eingefuegt'.
           ENDIF.
         ENDIF.
 
@@ -330,7 +342,8 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
             WHERE customerid = @ls_changed-customerid.
           IF sy-subrc <> 0 OR sy-dbcnt <> 1.
             RAISE EXCEPTION TYPE zcx_cs08_import
-              EXPORTING iv_text = |Kunde konnte nicht aktualisiert werden: { ls_changed-customerid }|.
+              EXPORTING
+                iv_text = |Kunde konnte nicht aktualisiert werden: { ls_changed-customerid }|.
           ENDIF.
         ENDLOOP.
 
@@ -338,15 +351,17 @@ CLASS zcl_cs08_customer_store IMPLEMENTATION.
           INSERT zcs08_contacts FROM TABLE @rs_plan-new_contacts.
           IF sy-subrc <> 0 OR sy-dbcnt <> lines( rs_plan-new_contacts ).
             RAISE EXCEPTION TYPE zcx_cs08_import
-              EXPORTING iv_text = 'Zusatzkontakte wurden nicht vollstaendig eingefuegt'.
+              EXPORTING
+                iv_text = 'Zusatzkontakte wurden nicht vollstaendig eingefuegt'.
           ENDIF.
         ENDIF.
       CATCH zcx_cs08_import INTO DATA(lx_known).
         RAISE EXCEPTION lx_known.
       CATCH cx_root INTO DATA(lx_db).
         RAISE EXCEPTION TYPE zcx_cs08_import
-          EXPORTING iv_text = |Datenuebernahme fehlgeschlagen: { lx_db->get_text( ) }|
-                    previous = lx_db.
+          EXPORTING
+            iv_text  = |Datenuebernahme fehlgeschlagen: { lx_db->get_text( ) }|
+            previous = lx_db.
     ENDTRY.
   ENDMETHOD.
 

@@ -1,0 +1,122 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<abapGit version="v1.0.0" serializer="LCL_OBJECT_MSAG" serializer_version="v1.0.0">
+ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
+  <asx:values>
+   <T100A>
+    <ARBGB>ZCS08_IMPLOG</ARBGB>
+    <MASTERLANG>D</MASTERLANG>
+    <STEXT>Nachrichtenklasse</STEXT>
+   </T100A>
+   <T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>001</MSGNR>
+     <TEXT>Überzähliges Schlusszeichen entfernt. Originalzeile erhalten.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>002</MSGNR>
+     <TEXT>Ungültiges CSV: Anführungszeichen oder Trennzeichen prüfen.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>003</MSGNR>
+     <TEXT>Ungültiges CSV-Zeilenende.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>004</MSGNR>
+     <TEXT>7 CSV-Spalten erwartet, &amp;1 gefunden.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>005</MSGNR>
+     <TEXT>Keine Adressdaten vorhanden.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>006</MSGNR>
+     <TEXT>Firma ist länger als &amp;1 Zeichen.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>007</MSGNR>
+     <TEXT>Nachname ist länger als 25 Zeichen.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>008</MSGNR>
+     <TEXT>Vorname ist länger als 20 Zeichen.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>009</MSGNR>
+     <TEXT>Straße ist länger als 50 Zeichen.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>010</MSGNR>
+     <TEXT>Ort ist länger als 30 Zeichen.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>011</MSGNR>
+     <TEXT>Postleitzahl ist länger als 8 Zeichen.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>012</MSGNR>
+     <TEXT>Unbekannte Kontaktart: &amp;1</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>013</MSGNR>
+     <TEXT>E-Mail-Zeile hat einen zweiten Wert. Siehe Originalzeile.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>014</MSGNR>
+     <TEXT>Ungültige E-Mail-Adresse: &amp;1</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>015</MSGNR>
+     <TEXT>Memo würde 255 Zeichen überschreiten. Siehe Fehlerprotokoll.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>016</MSGNR>
+     <TEXT>Kontaktwert ist länger als 255 Zeichen.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>017</MSGNR>
+     <TEXT>Hauptfeld zu kurz (&amp;1 Zeichen). Als Zusatzkontakt gespeichert.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZCS08_IMPLOG</ARBGB>
+     <MSGNR>018</MSGNR>
+     <TEXT>Memo für Kunde &amp;1 überschreitet 255 Zeichen. Siehe Einzelmeldungen.</TEXT>
+    </T100>
+   </T100>
+  </asx:values>
+ </asx:abap>
+</abapGit>

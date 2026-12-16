@@ -195,6 +195,7 @@ CLASS zcl_cs08_import IMPLEMENTATION.
     out->write( |BAdI - Warnungen: { ls_run-badi_info-warning_count }| ).
     out->write( data = ls_run-badi_info-new_customer_ids name = 'BAdI - neue Kundennummern' ).
     out->write( data = ls_run-badi_info-error_source_rows name = 'BAdI - fehlerhafte Quellzeilen' ).
+    out->write( data = ls_run-badi_info-errors name = 'BAdI - Fehlertabelle' ).
 
     LOOP AT ls_run-diagnostics INTO DATA(lv_diagnostic).
       out->write( lv_diagnostic ).
@@ -343,8 +344,7 @@ CLASS zcl_cs08_import IMPLEMENTATION.
             IF sy-subrc = 0 AND lv_phone_length = strlen( ls_candidate-value2 ).
               ls_parsed = ls_candidate.
               ls_parsed-raw_line = lv_raw.
-              ls_parsed-warning_text =
-                'Ein ueberzaehliges Schluss-Anfuehrungszeichen fuer den Import entfernt; Originalzeile erhalten'.
+              MESSAGE i001(zcs08_implog) INTO ls_parsed-warning_text.
             ENDIF.
           ENDIF.
         ENDIF.
@@ -371,8 +371,7 @@ CLASS zcl_cs08_import IMPLEMENTATION.
         SUBMATCHES DATA(lv_token) DATA(lv_separator).
 
       IF sy-subrc <> 0.
-        rs_parsed-error_text =
-          'Ungueltiges CSV: Anfuehrungszeichen oder Trennzeichen pruefen'.
+        MESSAGE i002(zcs08_implog) INTO rs_parsed-error_text.
         RETURN.
       ENDIF.
 
@@ -388,7 +387,7 @@ CLASS zcl_cs08_import IMPLEMENTATION.
 
       IF lv_separator IS INITIAL.
         IF lv_length <> strlen( lv_rest ).
-          rs_parsed-error_text = 'Ungueltiges CSV-Zeilenende'.
+          MESSAGE i003(zcs08_implog) INTO rs_parsed-error_text.
           RETURN.
         ENDIF.
         EXIT.
@@ -400,8 +399,8 @@ CLASS zcl_cs08_import IMPLEMENTATION.
     ENDDO.
 
     IF lines( lt_fields ) <> 7.
-      rs_parsed-error_text =
-        |Erwartet: 7 CSV-Spalten; gefunden: { lines( lt_fields ) }|.
+      DATA(lv_field_count) = lines( lt_fields ).
+      MESSAGE i004(zcs08_implog) WITH lv_field_count INTO rs_parsed-error_text.
       RETURN.
     ENDIF.
 
@@ -443,25 +442,25 @@ CLASS zcl_cs08_import IMPLEMENTATION.
          AND ls_row-first_name IS INITIAL AND ls_row-street IS INITIAL
          AND ls_row-city IS INITIAL AND ls_row-postcode IS INITIAL.
         lv_field = 'ADRESSE'.
-        lv_error = 'Keine Adressdaten vorhanden'.
+        MESSAGE i005(zcs08_implog) INTO lv_error.
       ELSEIF strlen( ls_row-company ) > company_max_length.
         lv_field = 'COMPANY'.
-        lv_error = |Firma ist laenger als { company_max_length } Zeichen|.
+        MESSAGE i006(zcs08_implog) WITH company_max_length INTO lv_error.
       ELSEIF strlen( ls_row-last_name ) > 25.
         lv_field = 'LAST_NAME'.
-        lv_error = 'Nachname ist laenger als 25 Zeichen'.
+        MESSAGE i007(zcs08_implog) INTO lv_error.
       ELSEIF strlen( ls_row-first_name ) > 20.
         lv_field = 'FIRST_NAME'.
-        lv_error = 'Vorname ist laenger als 20 Zeichen'.
+        MESSAGE i008(zcs08_implog) INTO lv_error.
       ELSEIF strlen( ls_row-street ) > 50.
         lv_field = 'STREET'.
-        lv_error = 'Strasse ist laenger als 50 Zeichen'.
+        MESSAGE i009(zcs08_implog) INTO lv_error.
       ELSEIF strlen( ls_row-city ) > 30.
         lv_field = 'CITY'.
-        lv_error = 'Ort ist laenger als 30 Zeichen'.
+        MESSAGE i010(zcs08_implog) INTO lv_error.
       ELSEIF strlen( ls_row-postcode ) > 8.
         lv_field = 'POSTCODE'.
-        lv_error = 'Postleitzahl ist laenger als 8 Zeichen'.
+        MESSAGE i011(zcs08_implog) INTO lv_error.
       ENDIF.
 
       IF lv_error IS NOT INITIAL.
@@ -522,8 +521,9 @@ CLASS zcl_cs08_import IMPLEMENTATION.
       WHEN 'EMAIL' OR 'E-MAIL'.
         lv_type = 'EMAIL'.
       WHEN OTHERS.
+        MESSAGE i012(zcs08_implog) WITH is_row-medium INTO DATA(lv_log_text_012).
         add_issue( EXPORTING is_row = is_row iv_field = 'MEDIUM'
-                     iv_message = |Unbekannte Kontaktart: { is_row-medium }|
+                     iv_message = lv_log_text_012
                    CHANGING ct_issues = ct_issues ).
         RETURN.
     ENDCASE.
@@ -531,8 +531,9 @@ CLASS zcl_cs08_import IMPLEMENTATION.
     IF lv_type = 'EMAIL'.
       lv_value = lv_value1.
       IF lv_value2 IS NOT INITIAL.
+        MESSAGE i013(zcs08_implog) INTO DATA(lv_log_text_013).
         add_issue( EXPORTING is_row = is_row iv_field = 'VALUE2'
-                     iv_message = 'E-Mail-Zeile enthaelt unerwarteten zweiten Wert; siehe Originalzeile'
+                     iv_message = lv_log_text_013
                    CHANGING ct_issues = ct_issues ).
       ENDIF.
     ELSEIF lv_value1 IS NOT INITIAL AND lv_value2 IS NOT INITIAL.
@@ -552,8 +553,9 @@ CLASS zcl_cs08_import IMPLEMENTATION.
       contact_type = lv_type contact_value = lv_value ).
 
     IF lv_type = 'EMAIL' AND is_valid_email( lv_value ) = abap_false.
+      MESSAGE i014(zcs08_implog) WITH lv_value INTO DATA(lv_log_text_014).
       add_issue( EXPORTING is_row = is_row iv_field = 'EMAIL'
-                   iv_message = |Ungueltige E-Mail-Adresse: { lv_value }|
+                   iv_message = lv_log_text_014
                  CHANGING ct_issues = ct_issues ).
 
       " Keep each invalid address only once in the customer's memo.
@@ -566,8 +568,9 @@ CLASS zcl_cs08_import IMPLEMENTATION.
         IF strlen( lv_memo ) <= 255.
           cs_customer-memo = lv_memo.
         ELSE.
+          MESSAGE i015(zcs08_implog) INTO DATA(lv_log_text_015).
           add_issue( EXPORTING is_row = is_row iv_field = 'MEMO'
-                       iv_message = 'Memo wuerde 255 Zeichen ueberschreiten; E-Mail siehe Fehlerprotokoll'
+                       iv_message = lv_log_text_015
                      CHANGING ct_issues = ct_issues ).
         ENDIF.
       ELSE.
@@ -577,8 +580,9 @@ CLASS zcl_cs08_import IMPLEMENTATION.
     ENDIF.
 
     IF strlen( lv_value ) > 255.
+      MESSAGE i016(zcs08_implog) INTO DATA(lv_log_text_016).
       add_issue( EXPORTING is_row = is_row iv_field = lv_type
-                   iv_message = 'Kontaktwert ist laenger als 255 Zeichen'
+                   iv_message = lv_log_text_016
                  CHANGING ct_issues = ct_issues ).
       RETURN.
     ENDIF.
@@ -604,8 +608,9 @@ CLASS zcl_cs08_import IMPLEMENTATION.
     ELSE.
       INSERT ls_contact INTO TABLE ct_contacts.
       IF lv_main IS INITIAL.
+        MESSAGE i017(zcs08_implog) WITH lv_main_length INTO DATA(lv_log_text_017).
         add_issue( EXPORTING is_row = is_row iv_field = lv_type
-                     iv_message = |Laenger als Hauptfeld ({ lv_main_length }); als Zusatzkontakt erhalten|
+                     iv_message = lv_log_text_017
                    CHANGING ct_issues = ct_issues ).
       ENDIF.
     ENDIF.

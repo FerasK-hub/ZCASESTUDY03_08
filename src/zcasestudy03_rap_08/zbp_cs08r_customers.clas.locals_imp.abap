@@ -1,4 +1,3 @@
-" Nummerierung, E-Mail-Validierung und Ortsbestimmung mit Side Effects.
 
 
 CLASS lcx_cs08_rap_numbering DEFINITION

@@ -9,7 +9,11 @@ INTERFACE zif_cs08_import_info PUBLIC.
   TYPES:
     BEGIN OF ty_issue,
       source_row TYPE i,
+      company    TYPE string,
+      field_name TYPE string,
       severity   TYPE c LENGTH 1,
+      error_text TYPE string,
+      raw_line   TYPE string,
     END OF ty_issue,
     tt_issues TYPE STANDARD TABLE OF ty_issue WITH EMPTY KEY,
     BEGIN OF ty_info,
@@ -20,6 +24,7 @@ INTERFACE zif_cs08_import_info PUBLIC.
       warning_count     TYPE i,
       new_customer_ids  TYPE tt_customer_ids,
       error_source_rows TYPE tt_source_rows,
+      errors            TYPE tt_issues,
     END OF ty_info.
 
   " Called before the import commit. Only derive additional information.
