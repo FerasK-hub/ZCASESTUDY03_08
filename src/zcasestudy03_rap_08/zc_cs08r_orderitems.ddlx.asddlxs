@@ -1,5 +1,4 @@
 @Metadata.layer: #CORE
-
 @UI.headerInfo.typeName: 'Bestellposition'
 @UI.headerInfo.typeNamePlural: 'Bestellpositionen'
 @UI.headerInfo.title.type: #STANDARD
