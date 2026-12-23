@@ -1,0 +1,11 @@
+@EndUserText: {
+  label: 'Service-Definition für ZC_SEMINAR_OFFER'
+}
+@ObjectModel: {
+  leadingEntity: {
+    name: 'ZC_SEMINAR_OFFER'
+  }
+}
+define service ZUI_ZSEMINAR_OFFER_O4 provider contracts odata_v4_ui {
+  expose ZC_SEMINAR_OFFER;
+}

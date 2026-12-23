@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZR_SEMINAR_OFFER'
+@MappingRole: true
+define role ZR_SEMINAR_OFFER {
+  grant select on ZR_SEMINAR_OFFER
+  where TRUE;
+}

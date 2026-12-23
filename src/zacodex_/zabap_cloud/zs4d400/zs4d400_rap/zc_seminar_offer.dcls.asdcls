@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZC_SEMINAR_OFFER'
+@MappingRole: true
+define role ZC_SEMINAR_OFFER {
+  grant select on ZC_SEMINAR_OFFER
+  where INHERITING CONDITIONS FROM ENTITY ZR_SEMINAR_OFFER REPLACING { ROOT WITH _BaseEntity };
+}
