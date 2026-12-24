@@ -1,0 +1,104 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<abapGit version="v1.0.0" serializer="LCL_OBJECT_MSAG" serializer_version="v1.0.0">
+ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
+  <asx:values>
+   <T100A>
+    <ARBGB>ZS4D401_IMP</ARBGB>
+    <MASTERLANG>D</MASTERLANG>
+    <STEXT>Nachrichtenklasse</STEXT>
+   </T100A>
+   <T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>001</MSGNR>
+     <TEXT>Genau 11 Felder erwartet.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>002</MSGNR>
+     <TEXT>Doppelte Anführungszeichen sind im Eingabeformat unzulässig.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>003</MSGNR>
+     <TEXT>Ungültiges Kennungsformat in &amp;1.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>004</MSGNR>
+     <TEXT>&amp;1 muss STANDARD oder EXPRESS sein.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>005</MSGNR>
+     <TEXT>&amp;1 muss EUR oder USD sein.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>006</MSGNR>
+     <TEXT>Ungültiges Zahlenformat in &amp;1. für den gewählten Dezimalmodus.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>007</MSGNR>
+     <TEXT>Zu viele Nachkommastellen in &amp;1.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>008</MSGNR>
+     <TEXT>&amp;1 liegt außerhalb des zulässigen Wertebereichs.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>009</MSGNR>
+     <TEXT>Ungültiger UTC-Zeitpunkt in &amp;1.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>010</MSGNR>
+     <TEXT>&amp;1 liegt vor der Abfahrt.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>011</MSGNR>
+     <TEXT>&amp;1 muss 1 bis 80 Zeichen enthalten.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>012</MSGNR>
+     <TEXT>RequestID &amp;1 wurde bereits importiert.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>013</MSGNR>
+     <TEXT>Anzeigezeitzone fehlt oder ist ungültig. Wert &amp;1.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>014</MSGNR>
+     <TEXT>&amp;1 kann nicht in die Anzeigezeitzone umgerechnet werden.</TEXT>
+    </T100>
+    <T100>
+     <SPRSL>D</SPRSL>
+     <ARBGB>ZS4D401_IMP</ARBGB>
+     <MSGNR>015</MSGNR>
+     <TEXT>Ungültiger Dezimalmodus &amp;1. Erlaubt sind DOT und COMMA.</TEXT>
+    </T100>
+   </T100>
+  </asx:values>
+ </asx:abap>
+</abapGit>
