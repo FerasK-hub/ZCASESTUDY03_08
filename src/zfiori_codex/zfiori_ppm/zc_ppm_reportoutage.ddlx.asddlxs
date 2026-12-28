@@ -1,0 +1,39 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Störungsmeldung',
+  typeNamePlural: 'Störungsmeldungen',
+  title: { type: #STANDARD, value: 'MachineID' },
+  description: { type: #STANDARD, value: 'Reason' }
+}
+annotate entity ZC_PPM_ReportOutage with
+{
+  @UI.hidden: true
+  OutageUUID;
+
+  @UI.facet: [
+    { id: 'OutageData', label: 'Ausfallfenster', position: 10,
+      type: #IDENTIFICATION_REFERENCE },
+    { id: 'AffectedOrders', label: 'Betroffene Aufträge', position: 20,
+      type: #LINEITEM_REFERENCE, targetElement: '_AffectedOrders',
+      targetQualifier: 'ReportAffectedOrders' }
+  ]
+  @EndUserText.label: 'Maschine'
+  @UI.lineItem: [ { position: 10, importance: #HIGH } ]
+  @UI.identification: [ { position: 10 } ]
+  MachineID;
+
+  @EndUserText.label: 'Ausfallbeginn'
+  @UI.lineItem: [ { position: 20, importance: #HIGH } ]
+  @UI.identification: [ { position: 20 } ]
+  OutageStartAt;
+
+  @EndUserText.label: 'Ausfallende'
+  @UI.lineItem: [ { position: 30, importance: #HIGH } ]
+  @UI.identification: [ { position: 30 } ]
+  OutageEndAt;
+
+  @EndUserText.label: 'Störungsgrund'
+  @UI.lineItem: [ { position: 40 } ]
+  @UI.identification: [ { position: 40 } ]
+  Reason;
+}

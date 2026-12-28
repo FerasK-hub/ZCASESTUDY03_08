@@ -32,7 +32,7 @@ annotate entity ZC_EWM_CTRL_SHORTAGE with
   @UI.selectionField: [{ position: 10 }]
   @UI.lineItem: [
     { position: 70, label: 'Status', importance: #HIGH },
-    { position: 80, type: #FOR_ACTION, dataAction: 'AssignAlternative', label: 'Alternativplatz zuweisen' }
+    { position: 80, type: #FOR_ACTION, dataAction: 'AssignAlternative', label: 'Alternativplatz zuweisen', inline: true }
   ]
   Status;
 }

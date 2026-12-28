@@ -1,0 +1,23 @@
+@Metadata.layer: #CORE
+annotate entity ZI_PPM_OutageImpact with
+{
+  @UI.lineItem: [ { qualifier: 'ReportAffectedOrders', position: 10,
+                    importance: #HIGH, label: 'Fertigungsauftrag' } ]
+  OrderNo;
+
+  @UI.lineItem: [ { qualifier: 'ReportAffectedOrders', position: 20,
+                    label: 'Maschine' } ]
+  MachineID;
+
+  @UI.lineItem: [ { qualifier: 'ReportAffectedOrders', position: 30,
+                    label: 'Überschneidung ab' } ]
+  OverlapStartAt;
+
+  @UI.lineItem: [ { qualifier: 'ReportAffectedOrders', position: 40,
+                    label: 'Überschneidung bis' } ]
+  OverlapEndAt;
+
+  @UI.lineItem: [ { qualifier: 'ReportAffectedOrders', position: 50,
+                    importance: #HIGH, label: 'Überschneidung (Min.)' } ]
+  OverlapMinutes;
+}

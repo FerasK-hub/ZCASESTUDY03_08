@@ -5,4 +5,5 @@ define service ZUI_EWM_CTRL {
   expose ZC_EWM_CTRL_SHORTAGE as Shortages;
   expose ZC_EWM_CTRL_TASK     as Tasks;
   expose ZC_EWM_CTRL_STOCK    as Stocks;
+  expose ZC_EWM_ALT_BIN_VH    as AlternativeBins;
 }

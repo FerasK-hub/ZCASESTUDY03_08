@@ -1,0 +1,13 @@
+projection;
+strict ( 2 );
+
+define behavior for ZC_PPM_ReportPlan alias Plan
+{
+  use action ReportOutage;
+  use association _Outages;
+}
+
+define behavior for ZC_PPM_ReportOutage alias Outage
+{
+  use association _Plan;
+}

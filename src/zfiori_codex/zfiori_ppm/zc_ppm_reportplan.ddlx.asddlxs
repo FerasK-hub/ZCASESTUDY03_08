@@ -1,0 +1,40 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Tagesplan',
+  typeNamePlural: 'Tagespläne',
+  title: { type: #STANDARD, value: 'PlanDate' }
+}
+annotate entity ZC_PPM_ReportPlan with
+{
+  @UI.facet: [
+    { id: 'PlanData', label: 'Schicht', position: 10,
+      type: #FIELDGROUP_REFERENCE, targetQualifier: 'PlanData' },
+    { id: 'Outages', label: 'Maschinenmeldungen', position: 20,
+      type: #LINEITEM_REFERENCE, targetElement: '_Outages' },
+    { id: 'AffectedOrders', label: 'Betroffene Aufträge', position: 30,
+      type: #LINEITEM_REFERENCE, targetElement: '_PlanAffectedOrders',
+      targetQualifier: 'ReportAffectedOrders' }
+  ]
+  @EndUserText.label: 'Planungsdatum'
+  @UI.lineItem: [ { position: 10, importance: #HIGH } ]
+  @UI.selectionField: [ { position: 10 } ]
+  @UI.fieldGroup: [ { qualifier: 'PlanData', position: 10 } ]
+  @UI.identification: [
+    { position: 10, type: #FOR_ACTION, dataAction: 'ReportOutage', label: 'Störung melden' }
+  ]
+  PlanDate;
+
+  @EndUserText.label: 'Planungszeitzone'
+  @UI.fieldGroup: [ { qualifier: 'PlanData', position: 20 } ]
+  PlanTimeZone;
+
+  @EndUserText.label: 'Schichtbeginn'
+  @UI.lineItem: [ { position: 20 } ]
+  @UI.fieldGroup: [ { qualifier: 'PlanData', position: 30 } ]
+  ShiftStart;
+
+  @EndUserText.label: 'Schichtende'
+  @UI.lineItem: [ { position: 30 } ]
+  @UI.fieldGroup: [ { qualifier: 'PlanData', position: 40 } ]
+  ShiftEnd;
+}

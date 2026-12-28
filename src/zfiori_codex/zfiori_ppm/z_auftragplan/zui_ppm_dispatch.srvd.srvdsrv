@@ -1,0 +1,9 @@
+@EndUserText.label: 'PPM Auftragsplanung'
+@ObjectModel.leadingEntity.name: 'ZC_PPM_DispatchPlan'
+define service ZUI_PPM_DISPATCH {
+  expose ZC_PPM_DispatchPlan   as Plans;
+  expose ZC_PPM_DispatchOrder  as Orders;
+  expose ZC_PPM_DispatchOutage as Outages;
+  expose ZI_PPM_Machine        as Machines;
+  expose ZI_PPM_OutageImpact   as OutageImpacts;
+}

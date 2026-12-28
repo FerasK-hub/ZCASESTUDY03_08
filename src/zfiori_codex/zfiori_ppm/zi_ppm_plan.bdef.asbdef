@@ -1,0 +1,101 @@
+managed implementation in class zbp_i_ppm_plan unique;
+strict ( 2 );
+
+define behavior for ZI_PPM_Plan alias Plan
+persistent table zppm_plan
+lock master
+authorization master ( none )
+{
+  field ( readonly ) PlanDate, PlanTimeZone, ShiftStart, ShiftEnd;
+
+  association _Orders  { }
+  association _Outages { internal create; }
+
+  action ReportOutage
+    parameter ZA_PPM_OutageInput
+    result [1] $self;
+
+  mapping for zppm_plan
+  {
+    PlanDate     = plan_date;
+    PlanTimeZone = time_zone;
+    ShiftStart   = shift_start;
+    ShiftEnd     = shift_end;
+  }
+}
+
+define behavior for ZI_PPM_Order alias Order
+persistent table zppm_order
+lock dependent by _Plan
+authorization dependent by _Plan
+etag master LocalLastChangedAt
+{
+  internal update;
+
+  field ( readonly ) PlanDate, OrderUUID, OrderNo, Priority,
+    RequiredCapability, DurationMin, DueAt,
+    OriginalMachineID, OriginalStartAt, OriginalEndAt,
+    PlannedMachineID, PlannedStartAt, PlannedEndAt, LocalLastChangedAt;
+
+  association _Plan { }
+
+  function PreviewReschedule
+    parameter ZA_PPM_RescheduleInput
+    result [1] ZA_PPM_ReschedulePreview;
+
+  action Reschedule
+    parameter ZA_PPM_RescheduleInput
+    result [1] $self;
+
+  validation ValidateSchedule on save
+  {
+    field PlannedMachineID, PlannedStartAt, PlannedEndAt;
+  }
+
+  mapping for zppm_order
+  {
+    PlanDate           = plan_date;
+    OrderUUID          = order_uuid;
+    OrderNo            = order_no;
+    Priority           = priority;
+    RequiredCapability = required_capability;
+    DurationMin        = duration_min;
+    DueAt              = due_at;
+    OriginalMachineID  = original_machine_id;
+    OriginalStartAt    = original_start_at;
+    OriginalEndAt      = original_end_at;
+    PlannedMachineID   = planned_machine_id;
+    PlannedStartAt     = planned_start_at;
+    PlannedEndAt       = planned_end_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}
+
+define behavior for ZI_PPM_Outage alias Outage
+persistent table zppm_outage
+lock dependent by _Plan
+authorization dependent by _Plan
+{
+  field ( readonly, numbering : managed ) OutageUUID;
+  field ( readonly ) PlanDate, MachineID, OutageStartAt, OutageEndAt,
+    Reason, CreatedAt, CreatedBy;
+
+  association _Plan { }
+
+  validation ValidateOutage on save
+  {
+    create;
+  }
+
+  mapping for zppm_outage
+  {
+    PlanDate      = plan_date;
+    OutageUUID    = outage_uuid;
+    MachineID     = machine_id;
+    OutageStartAt = outage_start_at;
+    OutageEndAt   = outage_end_at;
+    Reason        = reason;
+    CreatedAt     = created_at;
+    CreatedBy     = created_by;
+  }
+}

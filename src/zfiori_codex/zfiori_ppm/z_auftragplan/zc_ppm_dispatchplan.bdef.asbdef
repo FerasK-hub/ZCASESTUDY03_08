@@ -1,0 +1,21 @@
+projection;
+strict ( 2 );
+
+define behavior for ZC_PPM_DispatchPlan alias Plan
+{
+  use association _Orders;
+  use association _Outages;
+}
+
+define behavior for ZC_PPM_DispatchOrder alias Order
+use etag
+{
+  use function PreviewReschedule;
+  use action Reschedule;
+  use association _Plan;
+}
+
+define behavior for ZC_PPM_DispatchOutage alias Outage
+{
+  use association _Plan;
+}

@@ -1,0 +1,8 @@
+@EndUserText.label: 'PPM Maschinenmeldungen'
+@ObjectModel.leadingEntity.name: 'ZC_PPM_ReportPlan'
+define service ZUI_PPM_REPORT {
+  expose ZC_PPM_ReportPlan   as Plans;
+  expose ZC_PPM_ReportOutage as Outages;
+  expose ZI_PPM_Machine      as Machines;
+  expose ZI_PPM_OutageImpact as OutageImpacts;
+}
