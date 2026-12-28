@@ -1,0 +1,12 @@
+projection;
+strict ( 2 );
+with managed instance filter;
+
+define behavior for ZC_CSPM_TECH alias ServiceOrder
+use etag
+{
+  use create;
+
+  use action StartWork;
+  use action CompleteOrder;
+}

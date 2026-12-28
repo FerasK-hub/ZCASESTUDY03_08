@@ -1,0 +1,101 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Serviceauftrag',
+  typeNamePlural: 'Serviceaufträge',
+  title: { type: #STANDARD, value: 'ShortText' }
+}
+annotate entity ZC_CSPM_DISP with
+{
+    @UI.facet: [
+    { id: 'OrderDetails',
+      type: #IDENTIFICATION_REFERENCE,
+      label: 'Auftragsdetails',
+      position: 10 },
+    { id: 'Repair',
+      type: #FIELDGROUP_REFERENCE,
+      targetQualifier: 'Repair',
+      label: 'Reparatur und Abschluss',
+      position: 20 },
+    { id: 'AssetHistory',
+      type: #LINEITEM_REFERENCE,
+      targetElement: '_History',
+      label: 'Anlagenhistorie',
+      position: 30 }
+  ]
+  @UI.hidden: true
+  OrderUUID;
+
+  @UI.lineItem: [
+    { position: 10, importance: #HIGH, label: 'Störung' },
+    { position: 100, type: #FOR_ACTION,
+      dataAction: 'SetPriority', label: 'Priorität setzen' },
+    { position: 110, type: #FOR_ACTION,
+      dataAction: 'AssignTechnician', label: 'Techniker zuweisen' }
+  ]
+  @UI.identification: [
+    { position: 10, label: 'Kurztext' },
+    { position: 100, type: #FOR_ACTION,
+      dataAction: 'SetPriority', label: 'Priorität setzen' },
+    { position: 110, type: #FOR_ACTION,
+      dataAction: 'AssignTechnician', label: 'Techniker zuweisen' }
+  ]
+  ShortText;
+
+  @UI.lineItem:       [{ position: 20, importance: #HIGH, label: 'Anlage' }]
+  @UI.identification: [{ position: 20, label: 'Anlage' }]
+  @UI.selectionField: [{ position: 30 }]
+  @UI.textArrangement: #TEXT_FIRST
+  AssetId;
+
+  @UI.lineItem:       [{ position: 30, importance: #HIGH, label: 'Kunde' }]
+  @UI.identification: [{ position: 30, label: 'Kunde' }]
+  CustomerName;
+
+  @UI.identification: [{ position: 35, label: 'Einsatzort' }]
+  InstallationSite;
+
+  @UI.lineItem:       [{ position: 40, importance: #MEDIUM, label: 'Störungsart' }]
+  @UI.identification: [{ position: 40, label: 'Störungsart' }]
+  @UI.textArrangement: #TEXT_FIRST
+  FaultTypeId;
+
+  @UI.identification: [{ position: 45, label: 'Meldedetails' }]
+  FaultDetails;
+
+  @UI.lineItem:       [{ position: 50, importance: #HIGH, label: 'Priorität' }]
+  @UI.identification: [{ position: 50, label: 'Priorität' }]
+  @UI.selectionField: [{ position: 20 }]
+  Priority;
+
+  @UI.lineItem:       [{ position: 60, importance: #HIGH, label: 'Status' }]
+  @UI.identification: [{ position: 60, label: 'Status' }]
+  @UI.selectionField: [{ position: 10 }]
+  Status;
+
+  @UI.lineItem:       [{ position: 70, importance: #MEDIUM, label: 'Techniker' }]
+  @UI.identification: [{ position: 70, label: 'Techniker' }]
+  @UI.textArrangement: #TEXT_FIRST
+  TechnicianId;
+
+  @UI.lineItem:       [{ position: 80, importance: #MEDIUM, label: 'Gemeldet am' }]
+  @UI.identification: [{ position: 80, label: 'Gemeldet am' }]
+  ReportedAt;
+
+  @UI.identification: [{ position: 90, label: 'Zugewiesen am' }]
+  AssignedAt;
+
+  @UI.fieldGroup: [{ qualifier: 'Repair', position: 10, label: 'Begonnen am' }]
+  StartedAt;
+
+  @UI.fieldGroup: [{ qualifier: 'Repair', position: 20, label: 'Abgeschlossen am' }]
+  CompletedAt;
+
+  @UI.fieldGroup: [{ qualifier: 'Repair', position: 30, label: 'Ursache' }]
+  CauseText;
+
+  @UI.fieldGroup: [{ qualifier: 'Repair', position: 40, label: 'Maßnahme' }]
+  MeasureText;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}

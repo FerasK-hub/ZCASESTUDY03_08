@@ -1,0 +1,78 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Serviceauftrag',
+  typeNamePlural: 'Meine Serviceaufträge',
+  title: { type: #STANDARD, value: 'ShortText' }
+}
+annotate entity ZC_CSPM_TECH with
+{
+  @UI.facet: [
+    { id: 'JobDetails',
+      type: #IDENTIFICATION_REFERENCE,
+      label: 'Einsatzdaten',
+      position: 10 },
+    { id: 'RepairReport',
+      type: #FIELDGROUP_REFERENCE,
+      targetQualifier: 'RepairReport',
+      label: 'Reparaturbericht',
+      position: 20 }
+  ]
+  @UI.hidden: true
+  OrderUUID;
+
+  @UI.lineItem: [{ position: 10, importance: #HIGH, label: 'Störung' }]
+  @UI.identification: [
+    { position: 10, label: 'Kurztext' },
+    { position: 100, type: #FOR_ACTION,
+      dataAction: 'StartWork', label: 'Bearbeitung starten' },
+    { position: 110, type: #FOR_ACTION,
+      dataAction: 'CompleteOrder', label: 'Auftrag abschließen' }
+  ]
+  ShortText;
+
+  @UI.lineItem:       [{ position: 20, importance: #HIGH, label: 'Anlage' }]
+  @UI.identification: [{ position: 20, label: 'Anlage' }]
+  @UI.textArrangement: #TEXT_ONLY
+  AssetId;
+
+  @UI.identification: [{ position: 30, label: 'Kunde' }]
+  CustomerName;
+
+  @UI.identification: [{ position: 40, label: 'Einsatzort' }]
+  InstallationSite;
+
+  @UI.identification: [{ position: 50, label: 'Störungsart' }]
+  @UI.textArrangement: #TEXT_ONLY
+  FaultTypeId;
+
+  @UI.identification: [{ position: 60, label: 'Meldedetails' }]
+  FaultDetails;
+
+  @UI.lineItem:       [{ position: 30, importance: #HIGH, label: 'Status' }]
+  @UI.identification: [{ position: 70, label: 'Status' }]
+  @UI.selectionField: [{ position: 10 }]
+  Status;
+
+  @UI.lineItem:       [{ position: 40, importance: #MEDIUM, label: 'Priorität' }]
+  @UI.identification: [{ position: 80, label: 'Priorität' }]
+  @UI.selectionField: [{ position: 20 }]
+  Priority;
+
+  @UI.identification: [{ position: 90, label: 'Zugewiesen am' }]
+  AssignedAt;
+
+  @UI.fieldGroup: [{ qualifier: 'RepairReport', position: 10, label: 'Begonnen am' }]
+  StartedAt;
+
+  @UI.fieldGroup: [{ qualifier: 'RepairReport', position: 20, label: 'Abgeschlossen am' }]
+  CompletedAt;
+
+  @UI.fieldGroup: [{ qualifier: 'RepairReport', position: 30, label: 'Ursache' }]
+  CauseText;
+
+  @UI.fieldGroup: [{ qualifier: 'RepairReport', position: 40, label: 'Maßnahme' }]
+  MeasureText;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}

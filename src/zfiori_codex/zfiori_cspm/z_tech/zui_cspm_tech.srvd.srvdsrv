@@ -1,0 +1,4 @@
+@EndUserText.label: 'UI-Service für die Techniker-App'
+define service ZUI_CSPM_TECH {
+  expose ZC_CSPM_TECH as MyServiceOrders;
+}

@@ -1,0 +1,7 @@
+@EndUserText.label: 'UI-Service für den Serviceleitstand'
+define service ZUI_CSPM_DISP {
+  expose ZC_CSPM_DISP    as ServiceOrders;
+  expose ZI_CSPM_Asset   as AssetValueHelp;
+  expose ZI_CSPM_Fault   as FaultTypeValueHelp;
+  expose ZI_CSPM_History as AssetHistory;
+}

@@ -1,0 +1,58 @@
+managed implementation in class zbp_i_cspm_order unique;
+strict ( 2 );
+
+define behavior for ZI_CSPM_Order alias ServiceOrder
+persistent table zcspm_order
+lock master
+authorization master ( none )
+etag master LocalLastChangedAt
+{
+  create;
+  internal update;
+
+  field ( readonly, numbering : managed ) OrderUUID;
+
+  field ( mandatory : create ) AssetId, FaultTypeId, ShortText;
+
+  field ( readonly )
+    TechnicianId, TechnicianUser, Status, Priority,
+    CauseText, MeasureText, ReportedAt, AssignedAt,
+    StartedAt, CompletedAt, CreatedBy,
+    LocalLastChangedBy, LocalLastChangedAt;
+
+  determination SetInitialValues on modify { create; }
+  validation ValidateNewOrder on save { create; }
+
+  action ( features : instance ) SetPriority
+    parameter ZA_CSPM_Prio result [1] $self;
+
+  action ( features : instance ) AssignTechnician
+    parameter ZA_CSPM_Assign result [1] $self;
+
+  action ( features : instance ) StartWork
+    result [1] $self;
+
+  action ( features : instance ) CompleteOrder
+    parameter ZA_CSPM_Close result [1] $self;
+
+  mapping for zcspm_order
+  {
+    OrderUUID          = order_uuid;
+    AssetId            = asset_id;
+    FaultTypeId        = fault_type_id;
+    TechnicianId       = technician_id;
+    ShortText          = short_text;
+    FaultDetails       = fault_details;
+    Status             = status;
+    Priority           = priority;
+    CauseText          = cause_text;
+    MeasureText        = measure_text;
+    ReportedAt         = reported_at;
+    AssignedAt         = assigned_at;
+    StartedAt          = started_at;
+    CompletedAt        = completed_at;
+    CreatedBy          = created_by;
+    LocalLastChangedBy = local_last_changed_by;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}

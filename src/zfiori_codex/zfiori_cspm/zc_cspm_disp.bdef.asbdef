@@ -1,0 +1,12 @@
+projection;
+strict ( 2 );
+
+define behavior for ZC_CSPM_DISP alias ServiceOrder
+use etag
+{
+  use create;
+
+  use action SetPriority;
+  use action AssignTechnician;
+
+}

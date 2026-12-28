@@ -1,0 +1,27 @@
+@Metadata.layer: #CORE
+annotate entity ZI_CSPM_History with
+{
+  @UI.lineItem: [
+    { position: 10,
+      importance: #HIGH,
+      label: 'Frühere Störung',
+      criticality: 'RepeatCriticality',
+      criticalityRepresentation: #WITH_ICON }
+  ]
+  ShortText;
+
+  @UI.lineItem: [{ position: 20, label: 'Störungsart' }]
+  FaultTypeName;
+
+  @UI.lineItem: [{ position: 30, label: 'Abgeschlossen am' }]
+  CompletedAt;
+
+  @UI.lineItem: [{ position: 40, label: 'Ursache' }]
+  CauseText;
+
+  @UI.lineItem: [{ position: 50, label: 'Maßnahme' }]
+  MeasureText;
+
+  @UI.hidden: true
+  RepeatCriticality;
+}
