@@ -5,19 +5,27 @@ annotate entity ZI_PPM_OutageImpact with
                     importance: #HIGH, label: 'Fertigungsauftrag' } ]
   OrderNo;
 
-  @UI.lineItem: [ { qualifier: 'ReportAffectedOrders', position: 20,
-                    label: 'Maschine' } ]
+  @UI.lineItem: [
+    { qualifier: 'ReportAffectedOrders', position: 20, label: 'Maschine' },
+    { qualifier: 'DispatchOutageImpacts', position: 10, importance: #HIGH, label: 'Maschine' }
+  ]
   MachineID;
 
-  @UI.lineItem: [ { qualifier: 'ReportAffectedOrders', position: 30,
-                    label: 'Überschneidung ab' } ]
+  @UI.lineItem: [
+    { qualifier: 'ReportAffectedOrders', position: 30, label: 'Überschneidung ab' },
+    { qualifier: 'DispatchOutageImpacts', position: 20, label: 'Überschneidung ab' }
+  ]
   OverlapStartAt;
 
-  @UI.lineItem: [ { qualifier: 'ReportAffectedOrders', position: 40,
-                    label: 'Überschneidung bis' } ]
+  @UI.lineItem: [
+    { qualifier: 'ReportAffectedOrders', position: 40, label: 'Überschneidung bis' },
+    { qualifier: 'DispatchOutageImpacts', position: 30, label: 'Überschneidung bis' }
+  ]
   OverlapEndAt;
 
-  @UI.lineItem: [ { qualifier: 'ReportAffectedOrders', position: 50,
-                    importance: #HIGH, label: 'Überschneidung (Min.)' } ]
+  @UI.lineItem: [
+    { qualifier: 'ReportAffectedOrders', position: 50, importance: #HIGH, label: 'Überschneidung (Min.)' },
+    { qualifier: 'DispatchOutageImpacts', position: 40, importance: #HIGH, label: 'Überschneidung (Min.)' }
+  ]
   OverlapMinutes;
 }

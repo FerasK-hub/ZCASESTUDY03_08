@@ -1,0 +1,87 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Fertigungsauftrag',
+  typeNamePlural: 'Fertigungsaufträge',
+  title: { type: #STANDARD, value: 'OrderNo' }
+}
+annotate entity ZC_PPM_DispatchOrder with
+{
+  @UI.facet: [
+    { id: 'OrderData', label: 'Auftragsdaten', position: 10,
+      type: #FIELDGROUP_REFERENCE, targetQualifier: 'OrderData' },
+    { id: 'OriginalSchedule', label: 'Ursprüngliche Belegung', position: 20,
+      type: #FIELDGROUP_REFERENCE, targetQualifier: 'OriginalSchedule' },
+    { id: 'CurrentSchedule', label: 'Aktuelle Belegung', position: 30,
+      type: #FIELDGROUP_REFERENCE, targetQualifier: 'CurrentSchedule' },
+    { id: 'OutageImpacts', label: 'Ausfallkonflikte', position: 40,
+      type: #LINEITEM_REFERENCE, targetElement: '_OutageImpacts',
+      targetQualifier: 'DispatchOutageImpacts' }
+  ]
+  @EndUserText.label: 'Fertigungsauftrag'
+  @UI.lineItem: [
+    { position: 10, importance: #HIGH },
+    { position: 70, type: #FOR_ACTION, dataAction: 'Reschedule', label: 'Umplanen' }
+  ]
+  @UI.identification: [
+    { position: 10, type: #FOR_ACTION, dataAction: 'Reschedule', label: 'Umplanen' }
+  ]
+  @UI.fieldGroup: [ { qualifier: 'OrderData', position: 10 } ]
+  OrderNo;
+
+  @EndUserText.label: 'Planungsdatum'
+  @UI.selectionField: [ { position: 10 } ]
+  @UI.fieldGroup: [ { qualifier: 'OrderData', position: 20 } ]
+  PlanDate;
+
+  @EndUserText.label: 'Priorität'
+  @UI.lineItem: [ { position: 20, importance: #HIGH } ]
+  @UI.fieldGroup: [ { qualifier: 'OrderData', position: 30 } ]
+  Priority;
+
+  @EndUserText.label: 'Benötigte Maschinenfähigkeit'
+  @UI.fieldGroup: [ { qualifier: 'OrderData', position: 40 } ]
+  RequiredCapability;
+
+  @EndUserText.label: 'Dauer (Min.)'
+  @UI.fieldGroup: [ { qualifier: 'OrderData', position: 50 } ]
+  DurationMin;
+
+  @EndUserText.label: 'Zieltermin'
+  @UI.lineItem: [ { position: 60, importance: #HIGH } ]
+  @UI.fieldGroup: [ { qualifier: 'OrderData', position: 60 } ]
+  DueAt;
+
+  @EndUserText.label: 'Ursprüngliche Maschine'
+  @UI.fieldGroup: [ { qualifier: 'OriginalSchedule', position: 10 } ]
+  OriginalMachineID;
+
+  @EndUserText.label: 'Ursprünglicher Start'
+  @UI.fieldGroup: [ { qualifier: 'OriginalSchedule', position: 20 } ]
+  OriginalStartAt;
+
+  @EndUserText.label: 'Ursprüngliches Ende'
+  @UI.fieldGroup: [ { qualifier: 'OriginalSchedule', position: 30 } ]
+  OriginalEndAt;
+
+  @EndUserText.label: 'Geplante Maschine'
+  @UI.lineItem: [ { position: 30, importance: #HIGH } ]
+  @UI.selectionField: [ { position: 20 } ]
+  @UI.fieldGroup: [ { qualifier: 'CurrentSchedule', position: 10 } ]
+  PlannedMachineID;
+
+  @EndUserText.label: 'Geplanter Start'
+  @UI.lineItem: [ { position: 40, importance: #HIGH } ]
+  @UI.fieldGroup: [ { qualifier: 'CurrentSchedule', position: 20 } ]
+  PlannedStartAt;
+
+  @EndUserText.label: 'Geplantes Ende'
+  @UI.lineItem: [ { position: 50, importance: #HIGH } ]
+  @UI.fieldGroup: [ { qualifier: 'CurrentSchedule', position: 30 } ]
+  PlannedEndAt;
+
+  @UI.hidden: true
+  OrderUUID;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}
