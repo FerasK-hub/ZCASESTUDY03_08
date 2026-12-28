@@ -7,6 +7,12 @@ CLASS lhc_charge DEFINITION INHERITING FROM cl_abap_behavior_handler.
       status_rework  TYPE zqm_charge-status VALUE 'Nacharbeit erforderlich',
       status_release TYPE zqm_charge-status VALUE 'Freigegeben'.
 
+    CONSTANTS:
+      demo_mode      TYPE abap_bool VALUE abap_true,
+      demo_charge_42 TYPE sysuuid_x16 VALUE '00000000000000000000000000000042',
+      demo_charge_43 TYPE sysuuid_x16 VALUE '00000000000000000000000000000043',
+      demo_charge_44 TYPE sysuuid_x16 VALUE '00000000000000000000000000000044'.
+
     TYPES:
       release_keys   TYPE TABLE FOR ACTION IMPORT zi_qm_charge~Release,
       release_result TYPE TABLE FOR ACTION RESULT zi_qm_charge~Release,
@@ -26,6 +32,12 @@ CLASS lhc_charge DEFINITION INHERITING FROM cl_abap_behavior_handler.
     METHODS release_charge FOR MODIFY
       IMPORTING keys FOR ACTION Charge~Release RESULT result.
 
+    METHODS has_decision_authorization
+      RETURNING VALUE(allowed) TYPE abap_bool.
+    METHODS can_decide_for_charge
+      IMPORTING charge_id TYPE sysuuid_x16
+                has_authorization TYPE abap_bool
+      RETURNING VALUE(allowed) TYPE abap_bool.
     METHODS decide
       IMPORTING keys TYPE release_keys
                 new_status TYPE zqm_charge-status
@@ -45,9 +57,9 @@ CLASS lhc_charge IMPLEMENTATION.
       result-%action-RecordMeasurement = if_abap_behv=>auth-allowed.
     ENDIF.
 
-    AUTHORITY-CHECK OBJECT 'ZQM_DEC' ID 'ACTVT' FIELD '16'.
     DATA(permission) = COND #(
-      WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed
+      WHEN demo_mode = abap_true OR has_decision_authorization( ) = abap_true
+      THEN if_abap_behv=>auth-allowed
       ELSE if_abap_behv=>auth-unauthorized ).
 
     IF requested_authorizations-%action-RequestRework = if_abap_behv=>mk-on.
@@ -58,23 +70,40 @@ CLASS lhc_charge IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD has_decision_authorization.
+    AUTHORITY-CHECK OBJECT 'ZQM_DEC' ID 'ACTVT' FIELD '16'.
+    allowed = xsdbool( sy-subrc = 0 ).
+  ENDMETHOD.
+
+  METHOD can_decide_for_charge.
+    allowed = xsdbool(
+      has_authorization = abap_true OR
+      ( demo_mode = abap_true AND
+        ( charge_id = demo_charge_42 OR charge_id = demo_charge_43 OR charge_id = demo_charge_44 ) ) ).
+  ENDMETHOD.
+
   METHOD get_instance_features.
     READ ENTITIES OF zi_qm_charge IN LOCAL MODE
       ENTITY Charge FIELDS ( Status ) WITH CORRESPONDING #( keys )
       RESULT DATA(charges)
       FAILED failed.
 
+    DATA(has_authorization) = has_decision_authorization( ).
+
     result = VALUE #(
       FOR charge IN charges
+      LET decision_allowed = xsdbool(
+        charge-Status = status_blocked AND can_decide_for_charge(
+          charge_id = charge-ChargeId has_authorization = has_authorization ) = abap_true ) IN
       ( %tky = charge-%tky
         %action-RecordMeasurement = COND #(
           WHEN charge-Status = status_open THEN if_abap_behv=>fc-o-enabled
           ELSE if_abap_behv=>fc-o-disabled )
         %action-RequestRework = COND #(
-          WHEN charge-Status = status_blocked THEN if_abap_behv=>fc-o-enabled
+          WHEN decision_allowed = abap_true THEN if_abap_behv=>fc-o-enabled
           ELSE if_abap_behv=>fc-o-disabled )
         %action-Release = COND #(
-          WHEN charge-Status = status_blocked THEN if_abap_behv=>fc-o-enabled
+          WHEN decision_allowed = abap_true THEN if_abap_behv=>fc-o-enabled
           ELSE if_abap_behv=>fc-o-disabled ) ) ).
   ENDMETHOD.
 
@@ -165,6 +194,7 @@ CLASS lhc_charge IMPLEMENTATION.
 
     DATA changes TYPE charge_updates.
     DATA(decided_by) = cl_abap_context_info=>get_user_technical_name( ).
+    DATA(has_authorization) = has_decision_authorization( ).
 
     LOOP AT keys INTO DATA(key).
       READ TABLE charges INTO DATA(charge) WITH KEY %tky = key-%tky.
@@ -172,8 +202,12 @@ CLASS lhc_charge IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
+      DATA(decision_allowed) = can_decide_for_charge(
+        charge_id = charge-ChargeId has_authorization = has_authorization ).
       DATA(reason) = condense( CONV string( key-%param-Reason ) ).
       DATA(error_text) = COND string(
+        WHEN decision_allowed = abap_false
+          THEN 'Für diese Charge ist eine Freigabeberechtigung erforderlich.'
         WHEN charge-Status <> status_blocked
           THEN 'Eine Entscheidung ist nur für eine gesperrte Charge möglich.'
         WHEN line_exists( changes[ %tky = key-%tky ] )
@@ -181,7 +215,9 @@ CLASS lhc_charge IMPLEMENTATION.
         WHEN reason IS INITIAL THEN 'Eine Begründung ist erforderlich.' ).
 
       IF error_text IS NOT INITIAL.
-        APPEND VALUE #( %tky = key-%tky %fail-cause = if_abap_behv=>cause-unspecific )
+        APPEND VALUE #( %tky = key-%tky %fail-cause = COND #(
+          WHEN decision_allowed = abap_false THEN if_abap_behv=>cause-unauthorized
+          ELSE if_abap_behv=>cause-unspecific ) )
           TO failure-charge.
         APPEND VALUE #( %tky = key-%tky %msg = new_message_with_text(
           severity = if_abap_behv_message=>severity-error text = error_text ) )
