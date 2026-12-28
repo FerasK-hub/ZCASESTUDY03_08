@@ -1,0 +1,6 @@
+@EndUserText.label: 'Qualitätscockpit Wareneingang'
+define service ZUI_QM_Cockpit {
+  expose ZC_QM_Cockpit         as DecisionWorklist;
+  expose ZC_QM_History         as EarlierDeviations;
+  expose ZI_QM_Supplier_Errors as RecurringSupplierErrors;
+}

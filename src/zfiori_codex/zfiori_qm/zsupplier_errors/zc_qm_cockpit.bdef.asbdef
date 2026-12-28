@@ -1,0 +1,10 @@
+projection;
+strict ( 2 );
+use side effects;
+
+define behavior for ZC_QM_Cockpit alias Charge
+use etag
+{
+  use action RequestRework;
+  use action Release;
+}

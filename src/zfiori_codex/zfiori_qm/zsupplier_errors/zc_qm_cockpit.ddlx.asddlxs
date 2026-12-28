@@ -1,0 +1,75 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Charge',
+  typeNamePlural: 'Chargen',
+  title: { type: #STANDARD, value: 'ChargeNo' },
+  description: { value: 'Status' }
+}
+annotate entity ZC_QM_Cockpit with
+{
+  @UI.facet: [
+    { id: 'Decision', purpose: #STANDARD, type: #IDENTIFICATION_REFERENCE,
+      position: 10, label: 'Prüfung und Entscheidung' },
+    { id: 'RecurringError', purpose: #STANDARD, type: #FIELDGROUP_REFERENCE,
+      position: 20, label: 'Wiederkehrender Lieferantenfehler',
+      targetElement: '_RecurringSupplierError', targetQualifier: 'RecurringError' },
+    { id: 'EarlierDeviations', purpose: #STANDARD, type: #LINEITEM_REFERENCE,
+      position: 30, label: 'Frühere Abweichungen', targetElement: '_EarlierDeviations' }
+  ]
+  @UI.hidden: true
+  ChargeId;
+
+  @UI.lineItem: [{ position: 10, importance: #HIGH }]
+  @UI.identification: [{ position: 10 }]
+  @UI.selectionField: [{ position: 30 }]
+  ChargeNo;
+
+  @UI.lineItem: [{ position: 20, importance: #HIGH }]
+  @UI.identification: [{ position: 20 }]
+  @UI.selectionField: [{ position: 20 }]
+  Supplier;
+
+  @UI.lineItem: [{ position: 30 }]
+  @UI.identification: [{ position: 30 }]
+  Material;
+
+  @UI.lineItem: [{ position: 40 }]
+  @UI.identification: [{ position: 40 }]
+  Characteristic;
+
+  @UI.lineItem: [{ position: 50 }]
+  @UI.identification: [{ position: 50 }]
+  MeasuredValue;
+
+  @UI.identification: [{ position: 60 }]
+  LowerLimit;
+
+  @UI.identification: [{ position: 70 }]
+  UpperLimit;
+
+  @UI.lineItem: [{ position: 60, importance: #HIGH }]
+  @UI.identification: [{ position: 80 }]
+  Deviation;
+
+  @UI.lineItem: [{ position: 70 }]
+  @UI.identification: [{ position: 90 }]
+  MeasuredAt;
+
+  @UI.lineItem: [{ position: 80, importance: #HIGH }]
+  @UI.selectionField: [{ position: 10 }]
+  @UI.identification: [
+    { position: 100 },
+    { position: 10, type: #FOR_ACTION, dataAction: 'RequestRework', label: 'Nacharbeit anordnen' },
+    { position: 20, type: #FOR_ACTION, dataAction: 'Release', label: 'Charge freigeben' }
+  ]
+  Status;
+
+  @UI.identification: [{ position: 110 }]
+  DecisionReason;
+
+  @UI.identification: [{ position: 120 }]
+  DecidedBy;
+
+  @UI.identification: [{ position: 130 }]
+  DecidedAt;
+}
