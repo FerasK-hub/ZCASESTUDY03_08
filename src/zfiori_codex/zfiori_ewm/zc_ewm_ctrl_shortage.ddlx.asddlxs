@@ -1,0 +1,38 @@
+@Metadata.layer: #CUSTOMER
+@UI.headerInfo: {
+  typeName: 'Fehlmengenfall',
+  typeNamePlural: 'Fehlmengenfälle',
+  title: { type: #STANDARD, value: 'ProductID' },
+  description: { type: #STANDARD, value: 'SourceBinID' }
+}
+annotate entity ZC_EWM_CTRL_SHORTAGE with
+{
+  @UI.selectionField: [{ position: 30 }]
+  WarehouseID;
+
+  @UI.selectionField: [{ position: 20 }]
+  @UI.lineItem: [{ position: 10, label: 'Artikel', importance: #HIGH }]
+  ProductID;
+
+  @UI.lineItem: [{ position: 20, label: 'Quellplatz', importance: #HIGH }]
+  SourceBinID;
+
+  @UI.lineItem: [{ position: 30, label: 'Fehlmenge', importance: #HIGH }]
+  ShortageQty;
+
+  @UI.lineItem: [{ position: 40, label: 'Fehlmengengrund' }]
+  ReasonCode;
+
+  @UI.lineItem: [{ position: 50, label: 'Alternativplatz' }]
+  AlternativeBinID;
+
+  @UI.lineItem: [{ position: 60, label: 'Folgeaufgabe' }]
+  FollowUpTaskNo;
+
+  @UI.selectionField: [{ position: 10 }]
+  @UI.lineItem: [
+    { position: 70, label: 'Status', importance: #HIGH },
+    { position: 80, type: #FOR_ACTION, dataAction: 'AssignAlternative', label: 'Alternativplatz zuweisen' }
+  ]
+  Status;
+}

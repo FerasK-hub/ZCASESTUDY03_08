@@ -1,0 +1,22 @@
+projection;
+strict ( 2 );
+
+define behavior for ZC_EWM_CTRL_DEMAND alias Demand
+use etag
+{
+  use association _Tasks;
+  use association _Shortages;
+}
+
+define behavior for ZC_EWM_CTRL_TASK alias Task
+use etag
+{
+  use association _Demand;
+}
+
+define behavior for ZC_EWM_CTRL_SHORTAGE alias Shortage
+use etag
+{
+  use action AssignAlternative;
+  use association _Demand;
+}

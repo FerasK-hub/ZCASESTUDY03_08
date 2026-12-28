@@ -1,0 +1,35 @@
+@Metadata.layer: #CUSTOMER
+@UI.headerInfo: {
+  typeName: 'Kommissionieraufgabe',
+  typeNamePlural: 'Kommissionieraufgaben',
+  title: { type: #STANDARD, value: 'ProductID' },
+  description: { type: #STANDARD, value: 'SourceBinID' }
+}
+annotate entity ZC_EWM_PICK_TASK with
+{
+  @UI.selectionField: [{ position: 30 }]
+  WarehouseID;
+
+  @UI.lineItem: [{ position: 10, label: 'Aufgabe' }]
+  TaskNo;
+
+  @UI.selectionField: [{ position: 20 }]
+  @UI.lineItem: [{ position: 20, label: 'Artikel', importance: #HIGH }]
+  ProductID;
+
+  @UI.lineItem: [{ position: 30, label: 'Quellplatz', importance: #HIGH }]
+  SourceBinID;
+
+  @UI.lineItem: [{ position: 40, label: 'Sollmenge', importance: #HIGH }]
+  PlannedQty;
+
+  @UI.lineItem: [{ position: 50, label: 'Entnommene Menge' }]
+  ConfirmedQty;
+
+  @UI.selectionField: [{ position: 10 }]
+  @UI.lineItem: [
+    { position: 60, label: 'Status', importance: #HIGH },
+    { position: 70, type: #FOR_ACTION, dataAction: 'ConfirmPick', label: 'Entnahme bestätigen' }
+  ]
+  Status;
+}

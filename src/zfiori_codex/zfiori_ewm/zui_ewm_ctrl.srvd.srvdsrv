@@ -1,0 +1,8 @@
+@EndUserText.label: 'ZFIORI_EWM – Lagerleitstand'
+@ObjectModel.leadingEntity.name: 'ZC_EWM_CTRL_DEMAND'
+define service ZUI_EWM_CTRL {
+  expose ZC_EWM_CTRL_DEMAND   as Demands;
+  expose ZC_EWM_CTRL_SHORTAGE as Shortages;
+  expose ZC_EWM_CTRL_TASK     as Tasks;
+  expose ZC_EWM_CTRL_STOCK    as Stocks;
+}

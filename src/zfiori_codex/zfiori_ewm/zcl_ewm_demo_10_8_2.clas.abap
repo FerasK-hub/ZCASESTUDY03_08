@@ -2,13 +2,6 @@ CLASS zcl_ewm_demo_10_8_2 DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
     INTERFACES if_oo_adt_classrun.
 
-  PRIVATE SECTION.
-    CONSTANTS start_qty      TYPE zewm_demand-requested_qty VALUE '10'.
-    CONSTANTS first_pick_qty TYPE zewm_task-confirmed_qty   VALUE '8'.
-    CONSTANTS remainder_qty TYPE zewm_task-confirmed_qty   VALUE '2'.
-    CONSTANTS unit TYPE zewm_stock-base_uom VALUE 'ST'.
-    CONSTANTS short_reason TYPE zewm_shortage-reason_code VALUE 'NOT_FOUND'.
-
     TYPES: BEGIN OF demo_keys,
              demand_uuid TYPE sysuuid_x16,
              warehouse   TYPE zewm_stock-warehouse_id,
@@ -17,51 +10,58 @@ CLASS zcl_ewm_demo_10_8_2 DEFINITION PUBLIC FINAL CREATE PUBLIC.
              alt_bin     TYPE zewm_bin-bin_id,
            END OF demo_keys.
 
+    CLASS-METHODS create_fixture
+      IMPORTING out TYPE REF TO if_oo_adt_classrun_out OPTIONAL
+      RETURNING VALUE(demo) TYPE demo_keys
+      RAISING cx_uuid_error cx_sy_open_sql_db.
+
+  PRIVATE SECTION.
+    CONSTANTS start_qty      TYPE zewm_demand-requested_qty VALUE '10'.
+    CONSTANTS first_pick_qty TYPE zewm_task-confirmed_qty   VALUE '8'.
+    CONSTANTS remainder_qty TYPE zewm_task-confirmed_qty   VALUE '2'.
+    CONSTANTS unit TYPE zewm_stock-base_uom VALUE 'ST'.
+    CONSTANTS short_reason TYPE zewm_shortage-reason_code VALUE 'NOT_FOUND'.
+
     TYPES: BEGIN OF snapshot,
-             demand_status  TYPE zewm_demand-status,
-             task_count     TYPE i,
+             demand_status TYPE zewm_demand-status,
+             task_count    TYPE i,
              shortage_count TYPE i,
-             first_task     TYPE zewm_task,
-             followup_task  TYPE zewm_task,
-             shortage       TYPE zewm_shortage,
-             source_stock   TYPE zewm_stock,
-             alt_stock      TYPE zewm_stock,
+             first_task    TYPE zewm_task,
+             followup_task TYPE zewm_task,
+             shortage      TYPE zewm_shortage,
+             source_stock  TYPE zewm_stock,
+             alt_stock     TYPE zewm_stock,
            END OF snapshot.
 
     TYPES action_failures TYPE RESPONSE FOR FAILED EARLY zr_ewm_demand.
     TYPES action_messages TYPE RESPONSE FOR REPORTED EARLY zr_ewm_demand.
 
-    METHODS create_fixture
-      RETURNING VALUE(demo) TYPE demo_keys
-      RAISING   cx_uuid_error cx_sy_open_sql_db.
-
     METHODS read_snapshot
-      IMPORTING demo         TYPE demo_keys
+      IMPORTING demo TYPE demo_keys
       RETURNING VALUE(state) TYPE snapshot.
 
     METHODS confirm_pick
-      IMPORTING demo          TYPE demo_keys
-                task_no       TYPE zewm_task-task_no
+      IMPORTING demo TYPE demo_keys
+                task_no TYPE zewm_task-task_no
                 confirmed_qty TYPE zewm_task-confirmed_qty
-                reason        TYPE zewm_shortage-reason_code OPTIONAL
-                out           TYPE REF TO if_oo_adt_classrun_out
-      RETURNING VALUE(saved)  TYPE abap_bool.
+                reason TYPE zewm_shortage-reason_code OPTIONAL
+                out TYPE REF TO if_oo_adt_classrun_out
+      RETURNING VALUE(saved) TYPE abap_bool.
 
     METHODS save_action
-      IMPORTING step            TYPE string
-                result_count    TYPE i
-                action_failed   TYPE action_failures
+      IMPORTING step TYPE string
+                result_count TYPE i
+                action_failed TYPE action_failures
                 action_reported TYPE action_messages
-                out             TYPE REF TO if_oo_adt_classrun_out
-      RETURNING VALUE(saved)    TYPE abap_bool.
+                out TYPE REF TO if_oo_adt_classrun_out
+      RETURNING VALUE(saved) TYPE abap_bool.
 ENDCLASS.
 
 CLASS zcl_ewm_demo_10_8_2 IMPLEMENTATION.
   METHOD if_oo_adt_classrun~main.
     TRY.
-        DATA(demo) = create_fixture( ).
+        DATA(demo) = create_fixture( out = out ).
       CATCH cx_uuid_error cx_sy_open_sql_db INTO DATA(seed_error).
-        ROLLBACK WORK.
         out->write( |FEHLER beim Anlegen der Demodaten – { seed_error->get_text( ) }| ).
         RETURN.
     ENDTRY.
@@ -146,37 +146,75 @@ CLASS zcl_ewm_demo_10_8_2 IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD create_fixture.
-    DATA(seed_id) = cl_system_uuid=>create_uuid_c32_static( ).
-    demo = VALUE #( demand_uuid = cl_system_uuid=>create_uuid_x16_static( )
-                    warehouse   = 'DEMO'
-                    product     = |DEMO-{ seed_id }|
-                    source_bin  = |A-{ seed_id(16) }|
-                    alt_bin     = |B-{ seed_id(16) }| ).
+    DATA bin_exists TYPE abap_bool.
+    demo-demand_uuid = cl_system_uuid=>create_uuid_x16_static( ).
+    demo-warehouse = 'DEMO'.
+
+    DO 5 TIMES.
+      DATA(seed_id) = cl_system_uuid=>create_uuid_c32_static( ).
+      DATA(bin_suffix) = |{ seed_id(8) }{ seed_id+24(8) }|.
+      demo-product = |DEMO-{ seed_id }|.
+      demo-source_bin = |A-{ bin_suffix }|.
+      demo-alt_bin = |B-{ bin_suffix }|.
+
+      CLEAR bin_exists.
+      SELECT SINGLE FROM zewm_bin FIELDS @abap_true
+        WHERE warehouse_id = @demo-warehouse
+          AND ( bin_id = @demo-source_bin OR bin_id = @demo-alt_bin )
+        INTO @bin_exists.
+      IF bin_exists = abap_false.
+        EXIT.
+      ENDIF.
+    ENDDO.
+
+    IF bin_exists = abap_true.
+      IF out IS BOUND.
+        out->write( 'In ZEWM_BIN war nach fünf Versuchen mindestens einer der generierten Plätze bereits belegt.' ).
+      ENDIF.
+      RAISE EXCEPTION TYPE cx_uuid_error.
+    ENDIF.
 
     DATA seeded_at TYPE abp_locinst_lastchange_tstmpl.
     GET TIME STAMP FIELD seeded_at.
 
-    INSERT zewm_bin FROM TABLE @( VALUE #(
-      ( warehouse_id = demo-warehouse bin_id = demo-source_bin description = 'Demo-Quellplatz' )
-      ( warehouse_id = demo-warehouse bin_id = demo-alt_bin    description = 'Demo-Alternativplatz' ) ) ).
+    DATA insert_table TYPE string.
+    TRY.
+        insert_table = 'ZEWM_BIN'.
+        INSERT zewm_bin FROM TABLE @( VALUE #(
+          ( warehouse_id = demo-warehouse bin_id = demo-source_bin
+            description = |Demo-Quellplatz { demo-source_bin }| )
+          ( warehouse_id = demo-warehouse bin_id = demo-alt_bin
+            description = |Demo-Alternativplatz { demo-alt_bin }| ) ) ).
 
-    INSERT zewm_stock FROM TABLE @( VALUE #(
-      ( warehouse_id = demo-warehouse bin_id = demo-source_bin product_id = demo-product
-        base_uom = unit on_hand_qty = start_qty reserved_qty = start_qty
-        local_last_changed_at = seeded_at )
-      ( warehouse_id = demo-warehouse bin_id = demo-alt_bin product_id = demo-product
-        base_uom = unit on_hand_qty = remainder_qty reserved_qty = 0
-        local_last_changed_at = seeded_at ) ) ).
+        insert_table = 'ZEWM_STOCK'.
+        INSERT zewm_stock FROM TABLE @( VALUE #(
+          ( warehouse_id = demo-warehouse bin_id = demo-source_bin product_id = demo-product
+            base_uom = unit on_hand_qty = start_qty reserved_qty = start_qty
+            local_last_changed_at = seeded_at )
+          ( warehouse_id = demo-warehouse bin_id = demo-alt_bin product_id = demo-product
+            base_uom = unit on_hand_qty = remainder_qty reserved_qty = 0
+            local_last_changed_at = seeded_at ) ) ).
 
-    INSERT zewm_demand FROM TABLE @( VALUE #(
-      ( demand_uuid = demo-demand_uuid warehouse_id = demo-warehouse product_id = demo-product
-        base_uom = unit requested_qty = start_qty status = 'PICKING'
-        local_last_changed_at = seeded_at ) ) ).
+        insert_table = 'ZEWM_DEMAND'.
+        INSERT zewm_demand FROM TABLE @( VALUE #(
+          ( demand_uuid = demo-demand_uuid warehouse_id = demo-warehouse product_id = demo-product
+            base_uom = unit requested_qty = start_qty status = 'PICKING'
+            local_last_changed_at = seeded_at ) ) ).
 
-    INSERT zewm_task FROM TABLE @( VALUE #(
-      ( demand_uuid = demo-demand_uuid task_no = 1 source_bin_id = demo-source_bin
-        base_uom = unit planned_qty = start_qty confirmed_qty = 0 status = 'OPEN'
-        local_last_changed_at = seeded_at ) ) ).
+        insert_table = 'ZEWM_TASK'.
+        INSERT zewm_task FROM TABLE @( VALUE #(
+          ( demand_uuid = demo-demand_uuid task_no = 1 source_bin_id = demo-source_bin
+            base_uom = unit planned_qty = start_qty confirmed_qty = 0 status = 'OPEN'
+            local_last_changed_at = seeded_at ) ) ).
+      CATCH cx_sy_open_sql_db INTO DATA(db_error).
+        ROLLBACK WORK.
+        IF out IS BOUND.
+          out->write( |Fehlgeschlagener INSERT in { insert_table }.| ).
+          out->write( demo ).
+          out->write( db_error->get_longtext( ) ).
+        ENDIF.
+        RAISE EXCEPTION db_error.
+    ENDTRY.
 
     COMMIT WORK.
   ENDMETHOD.

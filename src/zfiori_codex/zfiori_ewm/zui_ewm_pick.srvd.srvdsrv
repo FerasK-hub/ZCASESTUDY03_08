@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZFIORI_EWM – Mobile Kommissionierung'
+@ObjectModel.leadingEntity.name: 'ZC_EWM_PICK_DEMAND'
+define service ZUI_EWM_PICK {
+  expose ZC_EWM_PICK_DEMAND as Demands;
+  expose ZC_EWM_PICK_TASK   as PickTasks;
+}
