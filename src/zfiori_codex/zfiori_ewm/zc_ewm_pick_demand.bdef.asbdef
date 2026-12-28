@@ -1,0 +1,15 @@
+projection;
+strict ( 2 );
+
+define behavior for ZC_EWM_PICK_DEMAND alias Demand
+use etag
+{
+  use association _Tasks;
+}
+
+define behavior for ZC_EWM_PICK_TASK alias Task
+use etag
+{
+  use action ConfirmPick;
+  use association _Demand;
+}

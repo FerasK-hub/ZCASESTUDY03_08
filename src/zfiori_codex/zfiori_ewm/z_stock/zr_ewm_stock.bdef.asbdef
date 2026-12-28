@@ -1,0 +1,26 @@
+managed implementation in class zbp_r_ewm_stock unique;
+strict ( 2 );
+
+define behavior for ZR_EWM_STOCK alias Stock
+persistent table zewm_stock
+lock master
+authorization master ( none )
+etag master LocalLastChangedAt
+{
+  update;
+
+  field ( readonly ) WarehouseID, BinID, ProductID, BaseUom,
+                     AvailableQty, LocalLastChangedAt;
+
+  mapping for zewm_stock
+  {
+    WarehouseID        = warehouse_id;
+    BinID              = bin_id;
+    ProductID          = product_id;
+    BaseUom            = base_uom;
+    OnHandQty          = on_hand_qty;
+    ReservedQty        = reserved_qty;
+    AllocationBlocked  = allocation_blocked;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}

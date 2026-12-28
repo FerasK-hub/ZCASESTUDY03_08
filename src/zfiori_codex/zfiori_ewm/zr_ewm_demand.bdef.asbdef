@@ -1,0 +1,92 @@
+managed implementation in class zbp_r_ewm_demand unique;
+strict ( 2 );
+
+define behavior for ZR_EWM_DEMAND alias Demand
+persistent table zewm_demand
+lock master
+authorization master ( none )
+etag master LocalLastChangedAt
+{
+  internal update;
+
+  field ( readonly ) DemandUUID, WarehouseID, ProductID, BaseUom,
+                     RequestedQty, Status, LocalLastChangedAt;
+
+  association _Tasks     { internal create; }
+  association _Shortages { internal create; }
+
+  mapping for zewm_demand
+  {
+    DemandUUID         = demand_uuid;
+    WarehouseID        = warehouse_id;
+    ProductID          = product_id;
+    BaseUom            = base_uom;
+    RequestedQty       = requested_qty;
+    Status             = status;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}
+
+define behavior for ZR_EWM_TASK alias Task
+persistent table zewm_task
+lock dependent by _Demand
+authorization dependent by _Demand
+etag master LocalLastChangedAt
+{
+  internal update;
+
+  field ( readonly ) DemandUUID, SourceBinID, BaseUom, PlannedQty,
+                     ConfirmedQty, Status, ConfirmedBy, ConfirmedAt,
+                     LocalLastChangedAt;
+  field ( readonly : update ) TaskNo;
+
+  action ConfirmPick parameter ZA_EWM_CONFIRM_PICK result [1] $self;
+
+  association _Demand;
+
+  mapping for zewm_task
+  {
+    DemandUUID         = demand_uuid;
+    TaskNo             = task_no;
+    SourceBinID        = source_bin_id;
+    BaseUom            = base_uom;
+    PlannedQty         = planned_qty;
+    ConfirmedQty       = confirmed_qty;
+    Status             = status;
+    ConfirmedBy        = confirmed_by;
+    ConfirmedAt        = confirmed_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}
+
+define behavior for ZR_EWM_SHORTAGE alias Shortage
+persistent table zewm_shortage
+lock dependent by _Demand
+authorization dependent by _Demand
+etag master LocalLastChangedAt
+{
+  internal update;
+
+  field ( readonly ) DemandUUID, BaseUom, ShortageQty, ReasonCode,
+                     Status, FollowUpTaskNo, AssignedBy, AssignedAt,
+                     LocalLastChangedAt;
+  field ( readonly : update ) SourceTaskNo;
+
+  action AssignAlternative parameter ZA_EWM_ASSIGN_ALTERNATIVE result [1] $self;
+
+  association _Demand;
+
+  mapping for zewm_shortage
+  {
+    DemandUUID         = demand_uuid;
+    SourceTaskNo       = source_task_no;
+    BaseUom            = base_uom;
+    ShortageQty        = shortage_qty;
+    ReasonCode         = reason_code;
+    Status             = status;
+    FollowUpTaskNo     = followup_task_no;
+    AssignedBy         = assigned_by;
+    AssignedAt         = assigned_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}

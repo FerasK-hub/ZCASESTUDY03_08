@@ -32,6 +32,10 @@ CLASS zcl_qm_inspection_demo IMPLEMENTATION.
       ( charge_id = '00000000000000000000000000000044' charge_no = 'WE-0044'
         supplier = 'L-200' material = 'M-10' characteristic = 'Durchmesser'
         lower_limit = '9.800' upper_limit = '10.200' measure_unit = 'MM'
+        status = 'Offen' last_changed_at = last_changed_at )
+      ( charge_id = '00000000000000000000000000000045' charge_no = 'WE-0045'
+        supplier = 'L-100' material = 'M-10' characteristic = 'Durchmesser'
+        lower_limit = '9.800' upper_limit = '10.200' measure_unit = 'MM'
         status = 'Offen' last_changed_at = last_changed_at ) ).
 
     INSERT zqm_charge FROM TABLE @demo_rows ACCEPTING DUPLICATE KEYS.

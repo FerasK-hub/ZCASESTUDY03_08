@@ -1,0 +1,8 @@
+projection;
+strict ( 2 );
+
+define behavior for ZC_EWM_CTRL_STOCK alias Stock
+use etag
+{
+  field ( readonly ) OnHandQty, ReservedQty, AllocationBlocked;
+}

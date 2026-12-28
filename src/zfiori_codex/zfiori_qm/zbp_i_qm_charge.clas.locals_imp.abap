@@ -11,7 +11,8 @@ CLASS lhc_charge DEFINITION INHERITING FROM cl_abap_behavior_handler.
       demo_mode      TYPE abap_bool VALUE abap_true,
       demo_charge_42 TYPE sysuuid_x16 VALUE '00000000000000000000000000000042',
       demo_charge_43 TYPE sysuuid_x16 VALUE '00000000000000000000000000000043',
-      demo_charge_44 TYPE sysuuid_x16 VALUE '00000000000000000000000000000044'.
+      demo_charge_44 TYPE sysuuid_x16 VALUE '00000000000000000000000000000044',
+      demo_charge_45 TYPE sysuuid_x16 VALUE '00000000000000000000000000000045'.
 
     TYPES:
       release_keys   TYPE TABLE FOR ACTION IMPORT zi_qm_charge~Release,
@@ -79,7 +80,8 @@ CLASS lhc_charge IMPLEMENTATION.
     allowed = xsdbool(
       has_authorization = abap_true OR
       ( demo_mode = abap_true AND
-        ( charge_id = demo_charge_42 OR charge_id = demo_charge_43 OR charge_id = demo_charge_44 ) ) ).
+        ( charge_id = demo_charge_42 OR charge_id = demo_charge_43 OR
+          charge_id = demo_charge_44 OR charge_id = demo_charge_45 ) ) ).
   ENDMETHOD.
 
   METHOD get_instance_features.
