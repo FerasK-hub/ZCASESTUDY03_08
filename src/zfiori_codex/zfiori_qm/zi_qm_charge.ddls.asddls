@@ -1,5 +1,6 @@
 @EndUserText.label: 'Wareneingangsprüfung'
 @AccessControl.authorizationCheck: #NOT_REQUIRED
+@ObjectModel.supportedCapabilities: [#UI_PROVIDER_PROJECTION_SOURCE]
 define root view entity ZI_QM_Charge as select from zqm_charge
 {
   key charge_id       as ChargeId,

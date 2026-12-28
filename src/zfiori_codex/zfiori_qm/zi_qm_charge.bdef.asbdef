@@ -1,0 +1,52 @@
+managed implementation in class zbp_i_qm_charge unique;
+strict ( 2 );
+
+define behavior for ZI_QM_Charge alias Charge
+persistent table zqm_charge
+lock master
+authorization master ( global )
+etag master LastChangedAt
+{
+  internal update;
+
+  field ( readonly ) ChargeId, ChargeNo, Supplier, Material, Characteristic,
+                     LowerLimit, UpperLimit, MeasureUnit, LastChangedAt;
+
+  action ( features : instance ) RecordMeasurement
+    parameter ZA_QM_Measurement result [1] $self;
+  action ( features : instance ) RequestRework
+    parameter ZA_QM_Decision result [1] $self;
+  action ( features : instance ) Release
+    parameter ZA_QM_Decision result [1] $self;
+
+  side effects
+  {
+    action RecordMeasurement affects $self, permissions( action RecordMeasurement ),
+      permissions( action RequestRework ), permissions( action Release );
+    action RequestRework affects $self, permissions( action RequestRework ),
+      permissions( action Release );
+    action Release affects $self, permissions( action RequestRework ),
+      permissions( action Release );
+  }
+
+  mapping for zqm_charge
+  {
+    ChargeId       = charge_id;
+    ChargeNo       = charge_no;
+    Supplier       = supplier;
+    Material       = material;
+    Characteristic = characteristic;
+    LowerLimit     = lower_limit;
+    UpperLimit     = upper_limit;
+    MeasureUnit    = measure_unit;
+    MeasuredValue  = measured_value;
+    Status         = status;
+    Deviation      = deviation;
+    MeasuredBy     = measured_by;
+    MeasuredAt     = measured_at;
+    DecisionReason = decision_reason;
+    DecidedBy      = decided_by;
+    DecidedAt      = decided_at;
+    LastChangedAt  = last_changed_at;
+  }
+}

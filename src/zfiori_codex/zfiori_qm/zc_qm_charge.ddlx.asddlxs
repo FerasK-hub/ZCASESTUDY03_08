@@ -1,0 +1,72 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Charge',
+  typeNamePlural: 'Chargen',
+  title: { type: #STANDARD, value: 'ChargeNo' },
+  description: { value: 'Status' }
+}
+annotate entity ZC_QM_Charge with
+{
+  @UI.facet: [
+    { id: 'Inspection', type: #IDENTIFICATION_REFERENCE, position: 10, label: 'Prüfung und Entscheidung' },
+    { id: 'History', type: #LINEITEM_REFERENCE, position: 20, label: 'Frühere Abweichungen',
+      targetElement: '_EarlierDeviations' }
+  ]
+  @UI.hidden: true
+  ChargeId;
+
+  @UI.lineItem: [{ position: 10 }]
+  @UI.identification: [{ position: 10 }]
+  @UI.selectionField: [{ position: 10 }]
+  ChargeNo;
+
+  @UI.lineItem: [{ position: 20 }]
+  @UI.identification: [{ position: 20 }]
+  @UI.selectionField: [{ position: 20 }]
+  Supplier;
+
+  @UI.lineItem: [{ position: 30 }]
+  @UI.identification: [{ position: 30 }]
+  Material;
+
+  @UI.lineItem: [{ position: 40 }]
+  @UI.identification: [{ position: 40 }]
+  Characteristic;
+
+  @UI.identification: [{ position: 50 }]
+  LowerLimit;
+
+  @UI.identification: [{ position: 60 }]
+  UpperLimit;
+
+  @UI.identification: [{ position: 70 }]
+  MeasuredValue;
+
+  @UI.lineItem: [{ position: 50 }]
+  @UI.selectionField: [{ position: 30 }]
+  @UI.identification: [
+    { position: 80 },
+    { position: 10, type: #FOR_ACTION, dataAction: 'RecordMeasurement', label: 'Messwert erfassen' },
+    { position: 20, type: #FOR_ACTION, dataAction: 'RequestRework', label: 'Nacharbeit anordnen' },
+    { position: 30, type: #FOR_ACTION, dataAction: 'Release', label: 'Charge freigeben' }
+  ]
+  Status;
+
+  @UI.identification: [{ position: 90 }]
+  Deviation;
+
+  @UI.identification: [{ position: 100 }]
+  MeasuredBy;
+
+  @UI.identification: [{ position: 110 }]
+  MeasuredAt;
+
+  @UI.identification: [{ position: 120 }]
+  DecisionReason;
+
+  @UI.identification: [{ position: 130 }]
+  DecidedBy;
+
+  @UI.identification: [{ position: 140 }]
+  DecidedAt;
+}

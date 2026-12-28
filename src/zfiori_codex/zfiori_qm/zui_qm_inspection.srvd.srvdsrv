@@ -1,0 +1,5 @@
+@EndUserText.label: 'Prüfplatz Wareneingang'
+define service ZUI_QM_Inspection {
+  expose ZC_QM_Charge  as Charges;
+  expose ZC_QM_History as EarlierDeviations;
+}
