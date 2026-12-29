@@ -13,7 +13,9 @@ annotate entity ZC_ISUClarificationCase with
     { id: 'Wechsel', type: #FIELDGROUP_REFERENCE, targetQualifier: 'Wechsel',
       label: 'Zählerwechsel', position: 20 },
     { id: 'Messwert', type: #FIELDGROUP_REFERENCE, targetQualifier: 'Messwert',
-      label: 'Ausbauzählerstand', position: 30 }
+      label: 'Ausbauzählerstand', position: 30 },
+    { id: 'Aenderungshistorie', type: #LINEITEM_REFERENCE, targetElement: '_ReadingHistory',
+      label: 'Änderungshistorie', position: 40 }
   ]
   @UI.identification: [
     { type: #FOR_ACTION, dataAction: 'Erfassen',
@@ -31,7 +33,7 @@ annotate entity ZC_ISUClarificationCase with
   @UI.lineItem: [ { position: 20, label: 'Status', importance: #HIGH } ]
   @UI.selectionField: [ { position: 20 } ]
   @UI.fieldGroup: [ { qualifier: 'Fall', position: 20, label: 'Status' } ]
-  CaseStatus;
+  CaseStatusText;
 
   @UI.lineItem: [ { position: 30, label: 'Klärgrund', importance: #HIGH } ]
   @UI.fieldGroup: [ { qualifier: 'Messwert', position: 10, label: 'Klärgrund' } ]
@@ -56,6 +58,9 @@ annotate entity ZC_ISUClarificationCase with
 
   @UI.hidden: true
   CaseUUID;
+
+  @UI.hidden: true
+  CaseStatus;
 
   @UI.hidden: true
   ReadingRecorded;

@@ -14,6 +14,9 @@ define root view entity ZC_ISUClarificationCase
       RemovalReading,
       ReadingRecorded,
       CaseStatus,
+      CaseStatusText,
       ClarificationReason,
-      LocalLastChangedAt
+      LocalLastChangedAt,
+      
+      _ReadingHistory : redirected to composition child ZC_ISUReadingHistory
 }

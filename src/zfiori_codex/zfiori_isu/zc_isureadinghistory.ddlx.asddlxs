@@ -1,0 +1,24 @@
+@Metadata.layer: #CORE
+annotate entity ZC_ISUReadingHistory with
+{
+  @UI.lineItem: [ { position: 10, label: 'Zeitpunkt', importance: #HIGH } ]
+  ChangedAt;
+
+  @UI.lineItem: [ { position: 20, label: 'Benutzer', importance: #HIGH } ]
+  ChangedBy;
+
+  @UI.lineItem: [ { position: 30, label: 'Vorgang', importance: #MEDIUM } ]
+  ChangeTypeText;
+
+  @UI.lineItem: [ { position: 40, label: 'Altwert', importance: #HIGH } ]
+  OldReadingText;
+
+  @UI.lineItem: [ { position: 50, label: 'Neuwert', importance: #HIGH } ]
+  NewReading;
+
+  @UI.hidden: true
+  HistoryUUID;
+
+  @UI.hidden: true
+  CaseUUID;
+}

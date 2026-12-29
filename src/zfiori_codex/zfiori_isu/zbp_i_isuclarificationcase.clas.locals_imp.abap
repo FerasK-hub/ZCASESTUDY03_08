@@ -12,6 +12,9 @@ CLASS lhc_ClarificationCase DEFINITION INHERITING FROM cl_abap_behavior_handler.
     CONSTANTS missing_reading TYPE string VALUE `Ausbauzählerstand fehlt`.
     CONSTANTS closed_case TYPE string VALUE `Der Klärfall ist bereits abgeschlossen.`.
 
+    METHODS get_instance_features FOR INSTANCE FEATURES
+      IMPORTING keys REQUEST requested_features FOR ClarificationCase RESULT result.
+
     METHODS Erfassen FOR MODIFY
       IMPORTING keys FOR ACTION ClarificationCase~Erfassen RESULT result.
 
@@ -22,24 +25,46 @@ CLASS lhc_ClarificationCase DEFINITION INHERITING FROM cl_abap_behavior_handler.
       IMPORTING keys FOR ACTION ClarificationCase~Abschliessen RESULT result.
 
     METHODS get_reading_issue
-      IMPORTING recorded     TYPE zisu_clcase-reading_recorded
-                reading      TYPE ty_reading
+      IMPORTING recorded TYPE zisu_clcase-reading_recorded
+                reading  TYPE ty_reading
       RETURNING VALUE(issue) TYPE string.
 
     METHODS apply_changes
-      IMPORTING updates  TYPE tt_updates
-      EXPORTING cases    TYPE tt_cases
-      CHANGING  failed   TYPE ts_failed
-                reported TYPE ts_reported.
+      IMPORTING updates TYPE tt_updates
+      EXPORTING cases TYPE tt_cases
+      CHANGING failed TYPE ts_failed
+               reported TYPE ts_reported.
 ENDCLASS.
 
 CLASS lhc_ClarificationCase IMPLEMENTATION.
+  METHOD get_instance_features.
+    READ ENTITIES OF ZI_ISUClarificationCase IN LOCAL MODE
+      ENTITY ClarificationCase
+        FIELDS ( CaseStatus ) WITH CORRESPONDING #( keys )
+        RESULT DATA(cases)
+      FAILED failed.
+
+    result = VALUE #(
+      FOR case_data IN cases
+      LET change_feature = COND #(
+        WHEN case_data-CaseStatus = status_open OR case_data-CaseStatus = status_checked
+        THEN if_abap_behv=>fc-o-enabled
+        ELSE if_abap_behv=>fc-o-disabled ) IN
+      ( %tky = case_data-%tky
+        %features-%action-Erfassen = change_feature
+        %features-%action-Pruefen = change_feature
+        %features-%action-Abschliessen = COND #(
+          WHEN case_data-CaseStatus = status_checked
+          THEN if_abap_behv=>fc-o-enabled
+          ELSE if_abap_behv=>fc-o-disabled ) ) ).
+  ENDMETHOD.
+
   METHOD Erfassen.
     DATA updates TYPE tt_updates.
 
     READ ENTITIES OF ZI_ISUClarificationCase IN LOCAL MODE
       ENTITY ClarificationCase
-        FIELDS ( CaseStatus ) WITH CORRESPONDING #( keys )
+        FIELDS ( CaseStatus RemovalReading ReadingRecorded ) WITH CORRESPONDING #( keys )
         RESULT DATA(current_cases)
       FAILED failed
       REPORTED reported.
@@ -87,6 +112,50 @@ CLASS lhc_ClarificationCase IMPLEMENTATION.
                    IMPORTING cases = DATA(updated_cases)
                    CHANGING failed = failed reported = reported ).
 
+    LOOP AT updated_cases INTO DATA(updated_case).
+      DATA(previous_case) = current_cases[ %tky = updated_case-%tky ].
+
+      IF previous_case-ReadingRecorded <> abap_true
+         OR previous_case-RemovalReading <> updated_case-RemovalReading.
+        MODIFY ENTITIES OF ZI_ISUClarificationCase IN LOCAL MODE
+          ENTITY ClarificationCase
+            CREATE BY \_ReadingHistory
+              FIELDS ( OldReadingRecorded OldReading NewReading )
+              WITH VALUE #( ( %tky = updated_case-%tky
+                %target = VALUE #( ( %cid = 'ReadingChange'
+                                    OldReadingRecorded = previous_case-ReadingRecorded
+                                    OldReading = previous_case-RemovalReading
+                                    NewReading = updated_case-RemovalReading ) ) ) )
+          FAILED DATA(history_failed).
+
+        IF history_failed IS NOT INITIAL.
+          MODIFY ENTITIES OF ZI_ISUClarificationCase IN LOCAL MODE
+            ENTITY ClarificationCase
+              UPDATE FIELDS ( RemovalReading ReadingRecorded CaseStatus )
+                WITH VALUE #( ( %tky = previous_case-%tky
+                                RemovalReading = previous_case-RemovalReading
+                                ReadingRecorded = previous_case-ReadingRecorded
+                                CaseStatus = previous_case-CaseStatus ) )
+            FAILED DATA(restore_failed).
+
+          " The same locked instance was updated above. Abort the LUW if it cannot be restored.
+          ASSERT restore_failed IS INITIAL.
+
+          APPEND VALUE #( %tky = updated_case-%tky
+                          %fail-cause = if_abap_behv=>cause-unspecific )
+            TO failed-ClarificationCase.
+          APPEND VALUE #( %tky = updated_case-%tky
+                          %msg = new_message_with_text(
+                            severity = if_abap_behv_message=>severity-error
+                            text = |Die Änderung konnte nicht protokolliert werden.| ) )
+            TO reported-ClarificationCase.
+          CONTINUE.
+        ENDIF.
+      ENDIF.
+
+      APPEND VALUE #( %tky = updated_case-%tky %param = updated_case ) TO result.
+    ENDLOOP.
+
     LOOP AT failed-ClarificationCase ASSIGNING FIELD-SYMBOL(<failure>).
       CLEAR <failure>-%op.
       <failure>-%action-Erfassen = if_abap_behv=>mk-on.
@@ -96,8 +165,6 @@ CLASS lhc_ClarificationCase IMPLEMENTATION.
       <message>-%op-%action-Erfassen = if_abap_behv=>mk-on.
     ENDLOOP.
 
-    result = VALUE #( FOR updated_case IN updated_cases
-                      ( %tky = updated_case-%tky %param = updated_case ) ).
   ENDMETHOD.
 
   METHOD Pruefen.
@@ -256,6 +323,11 @@ CLASS lhc_ClarificationCase IMPLEMENTATION.
     APPEND LINES OF read_reported-%other TO reported-%other.
 
     LOOP AT cases ASSIGNING FIELD-SYMBOL(<case>).
+      <case>-CaseStatusText = SWITCH #( <case>-CaseStatus
+                                       WHEN status_open THEN 'Offen'
+                                       WHEN status_checked THEN 'Geprüft'
+                                       WHEN status_closed THEN 'Abgeschlossen'
+                                       ELSE 'Unbekannt' ).
       <case>-ClarificationReason = COND #( WHEN <case>-ReadingRecorded <> abap_true
                                          THEN missing_reading ).
     ENDLOOP.

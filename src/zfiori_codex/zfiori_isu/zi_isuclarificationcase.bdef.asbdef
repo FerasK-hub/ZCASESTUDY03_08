@@ -11,12 +11,15 @@ etag master LocalLastChangedAt
 
   field ( readonly ) CaseUUID, CaseNumber, MeteringPoint, ExchangeDate,
                      RemovedMeter, InstalledMeter, RemovalReading,
-                     ReadingRecorded, CaseStatus, ClarificationReason,
-                     LocalLastChangedAt;
+                     ReadingRecorded, CaseStatus, CaseStatusText,
+                     ClarificationReason, LocalLastChangedAt;
 
-  action Erfassen parameter ZI_ISURemovalReadingInput result [1] $self;
-  action Pruefen result [1] $self;
-  action Abschliessen result [1] $self;
+  action ( features : instance ) Erfassen
+    parameter ZI_ISURemovalReadingInput result [1] $self;
+  action ( features : instance ) Pruefen result [1] $self;
+  action ( features : instance ) Abschliessen result [1] $self;
+
+  association _ReadingHistory { internal create; }
 
   mapping for zisu_clcase
   {
@@ -30,5 +33,29 @@ etag master LocalLastChangedAt
     ReadingRecorded    = reading_recorded;
     CaseStatus         = case_status;
     LocalLastChangedAt = last_changed_at;
+  }
+}
+
+define behavior for ZI_ISUReadingHistory alias ReadingHistory
+persistent table zisu_clhist
+lock dependent by _Case
+authorization dependent by _Case
+etag dependent by _Case
+{
+  field ( numbering : managed, readonly ) HistoryUUID;
+  field ( readonly ) CaseUUID, OldReadingRecorded, OldReading, NewReading,
+                     ChangeTypeText, ChangedAt, ChangedBy;
+
+  association _Case;
+
+  mapping for zisu_clhist
+  {
+    HistoryUUID        = history_uuid;
+    CaseUUID           = case_uuid;
+    OldReadingRecorded = old_reading_recorded;
+    OldReading         = old_reading;
+    NewReading         = new_reading;
+    ChangedAt          = changed_at;
+    ChangedBy          = changed_by;
   }
 }
