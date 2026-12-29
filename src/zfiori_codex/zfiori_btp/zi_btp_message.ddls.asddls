@@ -19,6 +19,15 @@ define root view entity ZI_BTP_Message
 
       corrected_material_id as CorrectedMaterialID,
       status                as Status,
+
+      @Semantics.text: true
+      case status
+        when 'E' then 'Fehlerhaft'
+        when 'R' then 'Bereit'
+        when 'S' then 'Verarbeitet'
+        else          'Unbekannt'
+      end                   as StatusText,
+
       last_error_code        as LastErrorCode,
       last_event_no          as LastEventNo,
 

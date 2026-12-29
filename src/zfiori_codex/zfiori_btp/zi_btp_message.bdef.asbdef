@@ -12,7 +12,7 @@ etag master LocalLastChangedAt
 
   field ( readonly : update ) SourceSystem, ExternalMessageID;
   field ( readonly ) DeliveryRef, OriginalMaterialRef, QuantityInPieces,
-                     ReceivedAt, CorrectedMaterialID, Status, LastErrorCode,
+                     ReceivedAt, CorrectedMaterialID, Status, StatusText, LastErrorCode,
                      LastEventNo, LocalLastChangedAt;
 
   static action Receive

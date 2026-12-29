@@ -277,6 +277,13 @@ CLASS lhc_InboundMessage IMPLEMENTATION.
 
     IF messages IS NOT INITIAL.
       message = messages[ 1 ].
+      " Der Status im RAP-Puffer kann dem berechneten Text der Datenbank voraus sein.
+      message-StatusText = SWITCH #(
+        message-Status
+        WHEN status_error     THEN 'Fehlerhaft'
+        WHEN status_ready     THEN 'Bereit'
+        WHEN status_processed THEN 'Verarbeitet'
+        ELSE                       'Unbekannt' ).
     ELSE.
       missing = xsdbool( line_exists(
         read_failed-InboundMessage[ %fail-cause = if_abap_behv=>cause-not_found ] ) ).

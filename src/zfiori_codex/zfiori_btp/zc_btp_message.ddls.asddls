@@ -42,10 +42,15 @@ define root view entity ZC_BTP_Message
       DeliveryRef,
 
       @EndUserText.label: 'Status'
+      @ObjectModel.text.element: ['StatusText']
+      @UI.textArrangement: #TEXT_ONLY
       @UI.lineItem: [ { position: 40, importance: #HIGH } ]
       @UI.selectionField: [ { position: 10 } ]
       @UI.fieldGroup: [ { qualifier: 'MessageDetails', position: 40 } ]
       Status,
+
+      @UI.hidden: true
+      StatusText,
 
       @EndUserText.label: 'Aktueller Fehlercode'
       @UI.lineItem: [ { position: 50 } ]
