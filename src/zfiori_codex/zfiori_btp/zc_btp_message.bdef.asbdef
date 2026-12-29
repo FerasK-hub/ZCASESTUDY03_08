@@ -1,0 +1,22 @@
+projection;
+strict ( 2 );
+
+define behavior for ZC_BTP_Message alias InboundMessage
+use etag
+{
+  use action CorrectMaterial;
+  use action Reprocess;
+
+  use association _History;
+  use association _Result;
+}
+
+define behavior for ZC_BTP_MessageLog alias MessageLog
+{
+  use association _Message;
+}
+
+define behavior for ZC_BTP_Result alias ProcessingResult
+{
+  use association _Message;
+}

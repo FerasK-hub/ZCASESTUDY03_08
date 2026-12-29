@@ -1,0 +1,8 @@
+@EndUserText.label: 'Integrationsmonitor - Fiori UI'
+@ObjectModel.leadingEntity.name: 'ZC_BTP_Message'
+define service ZUI_BTP_MONITOR {
+  expose ZC_BTP_Message    as Messages;
+  expose ZC_BTP_MessageLog as MessageHistory;
+  expose ZC_BTP_Result     as ProcessingResults;
+  expose ZI_BTP_MaterialVH as Materials;
+}

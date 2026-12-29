@@ -35,10 +35,6 @@ CLASS lhc_InboundMessage DEFINITION INHERITING FROM cl_abap_behavior_handler.
       IMPORTING input TYPE za_btp_receiveinput
       RETURNING VALUE(error_text) TYPE string.
 
-    METHODS lock_inbound_key
-      IMPORTING message_key TYPE ty_message_key
-      RETURNING VALUE(error_text) TYPE string.
-
     METHODS read_message
       IMPORTING message_key TYPE ty_message_key
       EXPORTING message TYPE ty_message
@@ -52,14 +48,14 @@ CLASS lhc_InboundMessage DEFINITION INHERITING FROM cl_abap_behavior_handler.
       IMPORTING material_ref TYPE zbtp_mat-material_id
                 event_type TYPE zbtp_msg_log-event_type
                 create_message TYPE abap_bool DEFAULT abap_false
-      EXPORTING written TYPE abap_bool
+      EXPORTING error_text TYPE string
       CHANGING message TYPE ty_message.
 
     METHODS save_change
       IMPORTING message TYPE ty_message
                 event TYPE zi_btp_messagelog
                 create_message TYPE abap_bool DEFAULT abap_false
-      RETURNING VALUE(written) TYPE abap_bool.
+      RETURNING VALUE(error_text) TYPE string.
 
     METHODS reject
       IMPORTING action TYPE ty_action
@@ -84,13 +80,6 @@ CLASS lhc_InboundMessage IMPLEMENTATION.
 
       DATA(incoming) = CORRESPONDING ty_message( request-%param ).
       DATA(message_key) = CORRESPONDING ty_message_key( incoming ).
-      error_text = lock_inbound_key( message_key ).
-      IF error_text IS NOT INITIAL.
-        reject( EXPORTING action = action_receive text = error_text cid = request_cid
-                CHANGING failed_response = failed reported_response = reported ).
-        CONTINUE.
-      ENDIF.
-
       " Der lokale Read berücksichtigt auch einen früheren Eingang in derselben LUW.
       read_message( EXPORTING message_key = message_key
                     IMPORTING message = DATA(message) missing = DATA(missing) ).
@@ -124,12 +113,11 @@ CLASS lhc_InboundMessage IMPLEMENTATION.
       process_message(
         EXPORTING material_ref = message-OriginalMaterialRef
                   event_type = 'RECEIVE_PROCESS' create_message = abap_true
-        IMPORTING written = DATA(written)
+        IMPORTING error_text = error_text
         CHANGING message = message ).
 
-      IF written = abap_false.
-        reject( EXPORTING action = action_receive cid = request_cid
-                          text = `WRITE_FAILED: Die Eingangsmeldung konnte nicht vorgemerkt werden.`
+      IF error_text IS NOT INITIAL.
+        reject( EXPORTING action = action_receive cid = request_cid text = error_text
                 CHANGING failed_response = failed reported_response = reported ).
         CONTINUE.
       ENDIF.
@@ -182,9 +170,10 @@ CLASS lhc_InboundMessage IMPLEMENTATION.
       CLEAR message-LastErrorCode.
       message-LastEventNo += 1.
 
-      IF save_change( message = message event = event ) = abap_false.
+      DATA(error_text) = save_change( message = message event = event ).
+      IF error_text IS NOT INITIAL.
         reject( EXPORTING action = action_correct message_key = message_key
-                          text = `WRITE_FAILED: Die Korrektur konnte nicht vorgemerkt werden.`
+                          text = error_text
                 CHANGING failed_response = failed reported_response = reported ).
         CONTINUE.
       ENDIF.
@@ -223,12 +212,11 @@ CLASS lhc_InboundMessage IMPLEMENTATION.
 
       process_message(
         EXPORTING material_ref = message-CorrectedMaterialID event_type = 'REPROCESS'
-        IMPORTING written = DATA(written)
+        IMPORTING error_text = DATA(error_text)
         CHANGING message = message ).
 
-      IF written = abap_false.
-        reject( EXPORTING action = action_reprocess message_key = message_key
-                          text = `WRITE_FAILED: Der Verarbeitungsversuch konnte nicht vorgemerkt werden.`
+      IF error_text IS NOT INITIAL.
+        reject( EXPORTING action = action_reprocess message_key = message_key text = error_text
                 CHANGING failed_response = failed reported_response = reported ).
         CONTINUE.
       ENDIF.
@@ -279,24 +267,6 @@ CLASS lhc_InboundMessage IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
-  METHOD lock_inbound_key.
-    DATA(source_system) = message_key-SourceSystem.
-    DATA(external_message_id) = message_key-ExternalMessageID.
-    TRY.
-        DATA(lock) = cl_abap_lock_object_factory=>get_instance( iv_name = 'EZBTP_MSG' ).
-        " Der Aufrufer behält die Sperre während des Speicherns und beendet die LUW.
-        lock->enqueue(
-          _scope = '2'
-          it_parameter = VALUE #(
-            ( name = 'SOURCE_SYSTEM'       value = REF #( source_system ) )
-            ( name = 'EXTERNAL_MESSAGE_ID' value = REF #( external_message_id ) ) ) ).
-      CATCH cx_abap_foreign_lock.
-        error_text = `BUSY: Dieselbe Meldungskennung wird gerade verarbeitet.`.
-      CATCH cx_abap_lock_failure INTO DATA(lock_failure).
-        error_text = |LOCK_FAILED: { lock_failure->get_text( ) }|.
-    ENDTRY.
-  ENDMETHOD.
-
   METHOD read_message.
     CLEAR: message, missing.
     READ ENTITIES OF ZI_BTP_Message IN LOCAL MODE
@@ -338,7 +308,7 @@ CLASS lhc_InboundMessage IMPLEMENTATION.
       ErrorCode       = message-LastErrorCode
       UsedMaterialRef = material_ref ).
 
-    written = save_change( message = message event = event create_message = create_message ).
+    error_text = save_change( message = message event = event create_message = create_message ).
   ENDMETHOD.
 
   METHOD save_change.
@@ -412,10 +382,41 @@ CLASS lhc_InboundMessage IMPLEMENTATION.
           WITH new_history
         CREATE BY \_Result FIELDS ( DeliveryRef MaterialID QuantityInPieces ProcessedAt )
           WITH new_results
-      FAILED DATA(write_failed).
+      FAILED DATA(write_failed)
+      REPORTED DATA(write_reported).
+
+    IF write_failed IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    " Bei gleichzeitiger Neuanlage entscheidet die Managed-RAP-Schlüsselprüfung.
+    " Der nächste Aufruf vergleicht nach dem Rollback erneut die Originaldaten.
+    IF create_message = abap_true
+       AND ( line_exists( write_failed-InboundMessage[
+               %cid = 'Message' %fail-cause = if_abap_behv=>cause-conflict ] )
+          OR line_exists( write_failed-InboundMessage[
+               %cid = 'Message' %fail-cause = if_abap_behv=>cause-locked ] ) ).
+      error_text = `BUSY: Meldungsschlüssel parallel beansprucht. Dieselbe Meldung erneut senden.`.
+      RETURN.
+    ENDIF.
 
     " Der Aufrufer rollt die gesamte LUW zurück, wenn eine Teiloperation fehlschlägt.
-    written = xsdbool( write_failed IS INITIAL ).
+    error_text = `WRITE_FAILED: RAP konnte die Änderungen nicht vormerken.`.
+    LOOP AT write_reported-InboundMessage INTO DATA(root_message).
+      IF root_message-%msg IS BOUND.
+        error_text = |{ error_text } { root_message-%msg->if_message~get_text( ) }|.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT write_reported-MessageLog INTO DATA(log_message).
+      IF log_message-%msg IS BOUND.
+        error_text = |{ error_text } { log_message-%msg->if_message~get_text( ) }|.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT write_reported-ProcessingResult INTO DATA(result_message).
+      IF result_message-%msg IS BOUND.
+        error_text = |{ error_text } { result_message-%msg->if_message~get_text( ) }|.
+      ENDIF.
+    ENDLOOP.
   ENDMETHOD.
 
   METHOD reject.
