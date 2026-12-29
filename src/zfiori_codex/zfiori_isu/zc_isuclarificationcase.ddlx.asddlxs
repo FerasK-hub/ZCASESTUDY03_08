@@ -1,0 +1,65 @@
+@Metadata.layer: #CORE
+@UI.headerInfo: {
+  typeName: 'Klärfall',
+  typeNamePlural: 'Klärfälle',
+  title: { type: #STANDARD, value: 'CaseNumber' },
+  description: { type: #STANDARD, value: 'MeteringPoint' }
+}
+annotate entity ZC_ISUClarificationCase with
+{
+  @UI.facet: [
+    { id: 'Fall', type: #FIELDGROUP_REFERENCE, targetQualifier: 'Fall',
+      label: 'Klärfall', position: 10 },
+    { id: 'Wechsel', type: #FIELDGROUP_REFERENCE, targetQualifier: 'Wechsel',
+      label: 'Zählerwechsel', position: 20 },
+    { id: 'Messwert', type: #FIELDGROUP_REFERENCE, targetQualifier: 'Messwert',
+      label: 'Ausbauzählerstand', position: 30 }
+  ]
+  @UI.identification: [
+    { type: #FOR_ACTION, dataAction: 'Erfassen',
+      label: 'Ausbauzählerstand erfassen', position: 10 },
+    { type: #FOR_ACTION, dataAction: 'Pruefen',
+      label: 'Prüfen', position: 20 },
+    { type: #FOR_ACTION, dataAction: 'Abschliessen',
+      label: 'Abschließen', position: 30 }
+  ]
+  @UI.lineItem: [ { position: 10, label: 'Fallnummer', importance: #HIGH } ]
+  @UI.selectionField: [ { position: 10 } ]
+  @UI.fieldGroup: [ { qualifier: 'Fall', position: 10, label: 'Fallnummer' } ]
+  CaseNumber;
+
+  @UI.lineItem: [ { position: 20, label: 'Status', importance: #HIGH } ]
+  @UI.selectionField: [ { position: 20 } ]
+  @UI.fieldGroup: [ { qualifier: 'Fall', position: 20, label: 'Status' } ]
+  CaseStatus;
+
+  @UI.lineItem: [ { position: 30, label: 'Klärgrund', importance: #HIGH } ]
+  @UI.fieldGroup: [ { qualifier: 'Messwert', position: 10, label: 'Klärgrund' } ]
+  ClarificationReason;
+
+  @UI.lineItem: [ { position: 40, label: 'Messstelle', importance: #MEDIUM } ]
+  @UI.fieldGroup: [ { qualifier: 'Wechsel', position: 10, label: 'Messstelle' } ]
+  MeteringPoint;
+
+  @UI.lineItem: [ { position: 50, label: 'Wechseldatum', importance: #MEDIUM } ]
+  @UI.fieldGroup: [ { qualifier: 'Wechsel', position: 20, label: 'Wechseldatum' } ]
+  ExchangeDate;
+
+  @UI.fieldGroup: [ { qualifier: 'Wechsel', position: 30, label: 'Ausgebauter Zähler' } ]
+  RemovedMeter;
+
+  @UI.fieldGroup: [ { qualifier: 'Wechsel', position: 40, label: 'Eingebauter Zähler' } ]
+  InstalledMeter;
+
+  @UI.fieldGroup: [ { qualifier: 'Messwert', position: 20, label: 'Ausbauzählerstand' } ]
+  RemovalReading;
+
+  @UI.hidden: true
+  CaseUUID;
+
+  @UI.hidden: true
+  ReadingRecorded;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}

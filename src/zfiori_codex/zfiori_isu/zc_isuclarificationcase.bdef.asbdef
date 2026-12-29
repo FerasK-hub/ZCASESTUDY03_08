@@ -1,0 +1,11 @@
+projection;
+strict ( 2 );
+
+define behavior for ZC_ISUClarificationCase alias ClarificationCase
+use etag
+{
+
+  use action Erfassen;
+  use action Pruefen;
+  use action Abschliessen;
+}

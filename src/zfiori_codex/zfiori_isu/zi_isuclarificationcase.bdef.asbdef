@@ -1,0 +1,34 @@
+managed implementation in class zbp_i_isuclarificationcase unique;
+strict ( 2 );
+
+define behavior for ZI_ISUClarificationCase alias ClarificationCase
+persistent table zisu_clcase
+lock master
+authorization master ( none )
+etag master LocalLastChangedAt
+{
+  internal update;
+
+  field ( readonly ) CaseUUID, CaseNumber, MeteringPoint, ExchangeDate,
+                     RemovedMeter, InstalledMeter, RemovalReading,
+                     ReadingRecorded, CaseStatus, ClarificationReason,
+                     LocalLastChangedAt;
+
+  action Erfassen parameter ZI_ISURemovalReadingInput result [1] $self;
+  action Pruefen result [1] $self;
+  action Abschliessen result [1] $self;
+
+  mapping for zisu_clcase
+  {
+    CaseUUID           = case_uuid;
+    CaseNumber         = case_number;
+    MeteringPoint      = metering_point;
+    ExchangeDate       = exchange_date;
+    RemovedMeter       = removed_meter;
+    InstalledMeter     = installed_meter;
+    RemovalReading     = removal_reading;
+    ReadingRecorded    = reading_recorded;
+    CaseStatus         = case_status;
+    LocalLastChangedAt = last_changed_at;
+  }
+}

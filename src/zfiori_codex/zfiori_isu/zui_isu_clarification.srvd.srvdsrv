@@ -1,0 +1,4 @@
+@EndUserText.label: 'Klärfallmonitor'
+define service ZUI_ISU_CLARIFICATION {
+  expose ZC_ISUClarificationCase as ClarificationCases;
+}
