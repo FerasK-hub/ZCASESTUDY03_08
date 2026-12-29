@@ -1,0 +1,95 @@
+managed implementation in class zbp_i_btp_message unique;
+strict ( 2 );
+
+define behavior for ZI_BTP_Message alias InboundMessage
+persistent table zbtp_msg
+lock master
+authorization master ( none )
+etag master LocalLastChangedAt
+{
+  internal create;
+  internal update;
+
+  field ( readonly : update ) SourceSystem, ExternalMessageID;
+  field ( readonly ) DeliveryRef, OriginalMaterialRef, QuantityInPieces,
+                     ReceivedAt, CorrectedMaterialID, Status, LastErrorCode,
+                     LastEventNo, LocalLastChangedAt;
+
+  static action Receive
+    parameter ZA_BTP_ReceiveInput
+    result [1] ZA_BTP_ReceiveResult;
+
+  action ( features : instance ) CorrectMaterial
+    parameter ZA_BTP_CorrectMaterial
+    result [1] $self;
+
+  action ( features : instance ) Reprocess result [1] $self;
+
+  association _History { internal create; }
+  association _Result  { internal create; }
+
+  mapping for zbtp_msg
+  {
+    SourceSystem        = source_system;
+    ExternalMessageID   = external_message_id;
+    DeliveryRef         = delivery_ref;
+    OriginalMaterialRef = original_material_ref;
+    QuantityInPieces    = quantity_in_pieces;
+    ReceivedAt          = received_at;
+    CorrectedMaterialID = corrected_material_id;
+    Status              = status;
+    LastErrorCode       = last_error_code;
+    LastEventNo         = last_event_no;
+    LocalLastChangedAt  = local_last_changed_at;
+  }
+}
+
+define behavior for ZI_BTP_MessageLog alias MessageLog
+persistent table zbtp_msg_log
+lock dependent by _Message
+authorization dependent by _Message
+etag dependent by _Message
+{
+  field ( readonly ) SourceSystem, ExternalMessageID, EventNo, EventType,
+                     EventAt, EventBy, Outcome, ErrorCode, UsedMaterialRef,
+                     OldMaterialRef, NewMaterialRef;
+
+  association _Message;
+
+  mapping for zbtp_msg_log
+  {
+    SourceSystem      = source_system;
+    ExternalMessageID = external_message_id;
+    EventNo           = event_no;
+    EventType         = event_type;
+    EventAt           = event_at;
+    EventBy           = event_by;
+    Outcome           = outcome;
+    ErrorCode         = error_code;
+    UsedMaterialRef   = used_material_ref;
+    OldMaterialRef    = old_material_ref;
+    NewMaterialRef    = new_material_ref;
+  }
+}
+
+define behavior for ZI_BTP_Result alias ProcessingResult
+persistent table zbtp_result
+lock dependent by _Message
+authorization dependent by _Message
+etag dependent by _Message
+{
+  field ( readonly ) SourceSystem, ExternalMessageID, DeliveryRef, MaterialID,
+                     QuantityInPieces, ProcessedAt;
+
+  association _Message;
+
+  mapping for zbtp_result
+  {
+    SourceSystem      = source_system;
+    ExternalMessageID = external_message_id;
+    DeliveryRef       = delivery_ref;
+    MaterialID        = material_id;
+    QuantityInPieces  = quantity_in_pieces;
+    ProcessedAt       = processed_at;
+  }
+}
